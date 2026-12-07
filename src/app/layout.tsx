@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ClerkProvider } from '@clerk/nextjs'
 import { Geist, Geist_Mono, DM_Sans, Outfit } from "next/font/google";
 import "./globals.css";
 
@@ -50,6 +51,7 @@ return (
   )}
 >
   <body className="min-h-full flex flex-col">
+  <ClerkProvider>
     <ThemeProvider
       attribute="class"
       defaultTheme="system"
@@ -60,6 +62,7 @@ return (
         {children}
       </QueryProvider>
     </ThemeProvider>
+    </ClerkProvider>
   </body>
 </html>
 );
