@@ -58,6 +58,7 @@ Thumbs.db
 
 
 /lib/generated/prisma
+/src/generated/prisma
 
 /.agents/*
 /.claude/*
