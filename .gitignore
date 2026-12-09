@@ -64,3 +64,5 @@ Thumbs.db
 /.claude/*
 /.windsurf/*
 skills-lock.json
+
+build.ts
