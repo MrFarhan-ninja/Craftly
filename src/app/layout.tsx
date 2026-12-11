@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Query } from "@tanstack/react-query";
 import { QueryProvider } from "@/components/providers/query-provider";
+import { Toaster } from "@/components/ui/toast";
 
 const outfitHeading = Outfit({
 subsets: ["latin"],
@@ -60,6 +61,7 @@ return (
     >
       <QueryProvider>
         {children}
+        <Toaster />
       </QueryProvider>
     </ThemeProvider>
     </ClerkProvider>
