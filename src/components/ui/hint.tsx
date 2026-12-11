@@ -30,11 +30,18 @@ type HintProps = {
  *
  * @param props - See {@link HintProps}.
  */
-export function Hint({ children, text, side = "top", align = "center" }: HintProps) {
+export function Hint({
+  children,
+  text,
+  side = "top",
+  align = "center",
+}: HintProps) {
+  const Trigger = TooltipTrigger as React.ElementType;
+
   return (
     <TooltipProvider>
       <Tooltip>
-        <TooltipTrigger asChild>{children}</TooltipTrigger>
+        <Trigger asChild>{children}</Trigger>
         <TooltipContent side={side} align={align}>
           {text}
         </TooltipContent>
