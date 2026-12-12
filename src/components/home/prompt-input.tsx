@@ -1,8 +1,8 @@
 "use client";
 // update by Alpha: await project creation before navigating to its workspace.
 
-import { useState } from "react";
-import { ArrowUp, ChevronDown, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, RefreshCw, Sparkles, WandSparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,9 +20,49 @@ import {
 } from "@/components/home/prompt-templates";
 import { useCreateProject } from "@/features/projects/hooks/projects";
 
+const placeholderExamples = [
+  "Build a polished SaaS landing page with pricing...",
+  "Create a dashboard to manage projects and tasks...",
+  "Design a portfolio that makes my work stand out...",
+  "Make a booking app with a live calendar...",
+];
+
 export function PromptInput() {
   const [prompt, setPrompt] = useState("");
+  const [activeCategory, setActiveCategory] = useState(0);
+  const [placeholderIndex, setPlaceholderIndex] = useState(0);
+  const [placeholderLength, setPlaceholderLength] = useState(0);
+  const [isDeletingPlaceholder, setIsDeletingPlaceholder] = useState(false);
   const { mutateAsync: createProject, isPending } = useCreateProject();
+  const activeTemplates = promptTemplateCategories[activeCategory]?.templates ?? [];
+  const animatedPlaceholder = placeholderExamples[placeholderIndex] ?? placeholderExamples[0];
+
+  // update by Alpha: cycle through typed prompt ideas while the composer is empty.
+  useEffect(() => {
+    if (prompt || isPending) return;
+
+    const isPhraseComplete = placeholderLength === animatedPlaceholder.length;
+    const delay = isDeletingPlaceholder
+      ? 28
+      : isPhraseComplete
+        ? 1400
+        : 48;
+
+    const timeout = window.setTimeout(() => {
+      if (!isDeletingPlaceholder && !isPhraseComplete) {
+        setPlaceholderLength((length) => length + 1);
+      } else if (!isDeletingPlaceholder && isPhraseComplete) {
+        setIsDeletingPlaceholder(true);
+      } else if (placeholderLength > 0) {
+        setPlaceholderLength((length) => length - 1);
+      } else {
+        setIsDeletingPlaceholder(false);
+        setPlaceholderIndex((index) => (index + 1) % placeholderExamples.length);
+      }
+    }, delay);
+
+    return () => window.clearTimeout(timeout);
+  }, [animatedPlaceholder.length, isDeletingPlaceholder, isPending, placeholderLength, prompt]);
 
   async function handleSubmit() {
     const value = prompt.trim();
@@ -50,7 +90,13 @@ export function PromptInput() {
    * Load a random template prompt into the input ("Random idea").
    */
   function shuffleSuggestions() {
-    setPrompt(getRandomPromptTemplate().prompt);
+    const nextTemplate = getRandomPromptTemplate();
+    const nextCategory = promptTemplateCategories.findIndex((category) =>
+      category.templates.some((template) => template.label === nextTemplate.label),
+    );
+
+    if (nextCategory >= 0) setActiveCategory(nextCategory);
+    setPrompt(nextTemplate.prompt);
   }
 
   return (
@@ -59,7 +105,7 @@ export function PromptInput() {
         <InputGroupTextarea
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
-          placeholder="Ask chai0 to build..."
+          placeholder={prompt ? "" : animatedPlaceholder.slice(0, placeholderLength)}
           rows={4}
           // disabled={isPending}
           className="min-h-24 px-4 pt-4 text-sm"
@@ -74,61 +120,81 @@ export function PromptInput() {
           align="block-end"
           className="w-full justify-between border-t border-border/50 px-3 py-2"
         >
-          <Button variant="outline" size="sm" className="rounded-full">
-            <InputGroupText>chai0 Max</InputGroupText>
-            <ChevronDown className="size-3 opacity-60" />
-          </Button>
+          {/* update by Alpha: replace the old model selector with Craftly's own AI identity. */}
+          <div className="flex h-8 items-center gap-2 rounded-full border border-primary/15 bg-primary/5 px-3 text-xs font-medium text-foreground">
+            <Sparkles className="size-3.5 text-primary" />
+            <InputGroupText className="text-xs font-medium text-foreground">Craftly AI</InputGroupText>
+          </div>
           <InputGroupButton
             size="icon-sm"
             variant="default"
             onClick={handleSubmit}
             disabled={!prompt.trim() || isPending}
             aria-label="Submit prompt"
+            title="Generate with Craftly AI"
           >
-            {isPending ? <Spinner className="size-4" /> : <ArrowUp />}
+            {isPending ? <Spinner className="size-4" /> : <WandSparkles />}
           </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>
 
-      <div className="flex w-full flex-col gap-5 text-left">
-        {promptTemplateCategories.map((category) => (
-          <div key={category.name} className="flex flex-col gap-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {category.name}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {category.templates.map(({ label, icon: Icon, prompt: templatePrompt }) => (
-                <Button
-                  key={label}
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="rounded-full"
-                  disabled={isPending}
-                  onClick={() => applySuggestion(templatePrompt)}
-                >
-                  <Icon />
-                  {label}
-                </Button>
-              ))}
-            </div>
+      <section className="w-full rounded-2xl border border-border/50 bg-card/45 p-4 text-left shadow-sm backdrop-blur-sm sm:p-5">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold tracking-tight">Start with an idea</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Pick a direction or describe your own.</p>
           </div>
-        ))}
-
-        <div className="flex justify-center pt-1">
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="rounded-full text-muted-foreground"
+            className="rounded-full text-muted-foreground hover:text-foreground"
             disabled={isPending}
             onClick={shuffleSuggestions}
           >
             <RefreshCw />
-            Random idea
+            Surprise me
           </Button>
         </div>
-      </div>
+
+        {/* update by Alpha: make starter ideas switch by category instead of listing every preset together. */}
+        <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
+          {promptTemplateCategories.map((category, index) => (
+            <Button
+              key={category.name}
+              type="button"
+              size="sm"
+              variant={activeCategory === index ? "secondary" : "ghost"}
+              className={`shrink-0 rounded-full ${activeCategory === index ? "bg-primary/10 text-primary hover:bg-primary/15" : "text-muted-foreground"}`}
+              aria-pressed={activeCategory === index}
+              onClick={() => setActiveCategory(index)}
+            >
+              {category.name}
+            </Button>
+          ))}
+        </div>
+
+        <div key={promptTemplateCategories[activeCategory]?.name} className="grid gap-2 sm:grid-cols-2">
+          {activeTemplates.map(({ label, icon: Icon, prompt: templatePrompt }) => (
+            <button
+              key={label}
+              type="button"
+              disabled={isPending}
+              onClick={() => applySuggestion(templatePrompt)}
+              className="group flex min-w-0 items-center gap-3 rounded-xl border border-border/55 bg-background/60 p-3 text-left transition duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-primary/[0.035] hover:shadow-sm disabled:pointer-events-none disabled:opacity-50"
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary">
+                <Icon className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{label}</span>
+                <span className="mt-0.5 block truncate text-xs text-muted-foreground">{templatePrompt}</span>
+              </span>
+              <ArrowUpRight className="size-4 shrink-0 text-muted-foreground/50 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
+            </button>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

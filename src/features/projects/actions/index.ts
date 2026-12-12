@@ -110,3 +110,57 @@ export const getProjectById = async (id: string) => {
         }
     }
 }
+
+// update by Alpha: project mutations are scoped to the authenticated owner.
+export const renameProject = async (projectId: string, name: string) => {
+    const user = await getCurrentUser();
+
+    if (!user) return { error: "Unauthorized" };
+
+    const normalizedName = name.trim();
+    if (!normalizedName) return { error: "Project name is required" };
+    if (normalizedName.length > 80) {
+        return { error: "Project name must be 80 characters or fewer" };
+    }
+
+    try {
+        const result = await prisma.project.updateMany({
+            where: { id: projectId, userId: user.id },
+            data: { name: normalizedName },
+        });
+
+        if (result.count === 0) return { error: "Project not found" };
+        return { success: true };
+    } catch (error) {
+        console.error("❌ Error renaming project:", error);
+        return { error: "Failed to rename project" };
+    }
+};
+
+// update by Alpha: remove a project and its messages only after confirming ownership.
+export const deleteProject = async (projectId: string) => {
+    const user = await getCurrentUser();
+
+    if (!user) return { error: "Unauthorized" };
+
+    try {
+        return await prisma.$transaction(async (tx) => {
+            const project = await tx.project.findFirst({
+                where: { id: projectId, userId: user.id },
+                select: { id: true },
+            });
+
+            if (!project) return { error: "Project not found" };
+
+            await tx.message.deleteMany({ where: { projectId: project.id } });
+            await tx.project.deleteMany({
+                where: { id: project.id, userId: user.id },
+            });
+
+            return { success: true };
+        });
+    } catch (error) {
+        console.error("❌ Error deleting project:", error);
+        return { error: "Failed to delete project" };
+    }
+};

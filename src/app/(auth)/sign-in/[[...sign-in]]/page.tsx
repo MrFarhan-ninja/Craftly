@@ -9,7 +9,8 @@ export default function Page() {
         <div className="h-[420px] w-full max-w-[400px] animate-pulse rounded-xl bg-muted" />
       }
     >
-      <SignIn />
+      {/* update by Alpha: link Clerk's sign-in flow to the local sign-up route. */}
+      <SignIn signUpUrl="/sign-up" withSignUp />
     </Suspense>
   );
 }

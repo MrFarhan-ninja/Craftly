@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createProject, getProjects, getProjectById } from "../actions";
+import {
+    createProject,
+    deleteProject,
+    getProjects,
+    getProjectById,
+    renameProject,
+} from "../actions";
 
 
 export type ActionError = {
@@ -35,10 +41,12 @@ export const useCreateProject = () => {
     })
 }
 
-export const useGetProjects = () => {
+// update by Alpha: don't call the projects action before Clerk has a signed-in session.
+export const useGetProjects = (enabled = true) => {
     return useQuery({
         queryKey: ["projects"],
         queryFn: async () => unwrapActionResult(await getProjects()),
+        enabled,
     })
 }
 
@@ -48,3 +56,23 @@ export const useGetProjectById = (id: string) => {
         queryFn: async () => unwrapActionResult(await getProjectById(id)),
     })
 }
+
+// update by Alpha: refresh the user's project list after rename or delete.
+export const useRenameProject = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: ({ projectId, name }: { projectId: string; name: string }) =>
+            unwrapActionResult(renameProject(projectId, name)),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["projects"] }),
+    });
+};
+
+export const useDeleteProject = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (projectId: string) => unwrapActionResult(deleteProject(projectId)),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["projects"] }),
+    });
+};

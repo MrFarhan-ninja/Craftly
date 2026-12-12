@@ -3,7 +3,7 @@ import { inngest } from "./client";
 import { Sandbox } from "@e2b/code-interpreter";
 import { MessageRole, MessageType } from "@/generated/prisma/enums";
 
-import { createAgent, createNetwork, createState, createTool, gemini } from "@inngest/agent-kit"
+import { createAgent, createNetwork, createState, createTool, openai,gemini } from "@inngest/agent-kit"
 import { FRAGMENT_TITLE_PROMPT, PROMPT, RESPONSE_PROMPT } from "@/lib/prompts";
 import z from "zod"
 import { agentOutputText, connectSandbox, lastAssistantTextMessageContent } from "./utlis";
@@ -87,10 +87,13 @@ export const codeAgentFunction = inngest.createFunction(
       { messages: previousMessages }
     );
 
-    const geminiModel = gemini({
-      model: "gemini-3.5-flash-lite",
-      step,
-      apiKey: process.env.GEMINI_API_Key!,
+    const  model = openai({
+      model: "openai/gpt-oss-120b",
+       baseUrl: "https://api.groq.com/openai/v1",
+    
+      // apiKey: process.env.GEMINI_API_Key!,
+       apiKey: process.env.GROQ_API_KEY!,
+       step,
       defaultParameters: {
         generationConfig: {
           temperature: 0,
@@ -98,14 +101,15 @@ export const codeAgentFunction = inngest.createFunction(
           thinkingConfig: { thinkingLevel: "LOW" },
         }
       }
-    } as Parameters<typeof gemini>[0]
+    } as Parameters<typeof openai>[0]
     )
 
     const codeAgent = createAgent({
       name: "code-agent",
       description: "An expert coding agent",
       system: PROMPT,
-      model: geminiModel,
+      // model: geminiModel,
+      model: model,
       tools: [
         // 1. Terminal
         createTool({
@@ -252,7 +256,7 @@ export const codeAgentFunction = inngest.createFunction(
       throw new Error("Gemini returned no completed files or task summary");
     }
 
-    const makeTextAgent = (name: string, system: string) => createAgent({ name, system, model: geminiModel });
+    const makeTextAgent = (name: string, system: string) => createAgent({ name, system, model: model });
 
     const fragmentTitleGenerator = makeTextAgent("fragment-title-generator", FRAGMENT_TITLE_PROMPT);
     const responseGenerator = makeTextAgent("response-generator", RESPONSE_PROMPT);
