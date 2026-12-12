@@ -6,7 +6,8 @@ import { MessageRole, MessageType } from "@/generated/prisma/enums";
 import { createAgent, createNetwork, createState, createTool, gemini } from "@inngest/agent-kit"
 import { FRAGMENT_TITLE_PROMPT, PROMPT, RESPONSE_PROMPT } from "@/lib/prompts";
 import z from "zod"
-import { agentOutputText, captureTaskSummary, connectSandbox, lastAssistantTextMessageContent } from "./utlis";
+import { agentOutputText, connectSandbox, lastAssistantTextMessageContent } from "./utlis";
+// update by Alpha: use the high-volume free model and retry incomplete provider responses.
 
 export interface CodeAgentState {
   sandboxId: string;
@@ -29,11 +30,33 @@ export const processTask = inngest.createFunction(
 );
 
 export const codeAgentFunction = inngest.createFunction(
-  { id: "code-agent", triggers: { event: "code-agent/run" } },
+  {
+    id: "code-agent",
+    triggers: { event: "code-agent/run" },
+    retries: 3,
+    concurrency: 1,
+    onFailure: async ({ event, error }) => {
+      const projectId = event.data.event.data.projectId;
+      console.error("❌ Code generation failed after retries:", error);
+
+      if (!projectId) return;
+
+      await prisma.message.create({
+        data: {
+          projectId,
+          content: "The model is busy or rate-limited. Please try again in a few minutes.",
+          role: MessageRole.ASSISTANT,
+          type: MessageType.ERROR,
+        },
+      });
+    },
+  },
   async ({ event, step }) => {
     const sandboxId = await step.run("get-sandbox-id", async () => {
       const sandbox = await Sandbox.create({
-        template: "tov77sz3npgkmku0qdgj"
+        template: "tov77sz3npgkmku0qdgj",
+        // update by Alpha: browser previews cannot send E2B's private traffic token.
+        network: { allowPublicTraffic: true },
       });
 
       return sandbox.sandboxId;
@@ -67,12 +90,12 @@ export const codeAgentFunction = inngest.createFunction(
     const geminiModel = gemini({
       model: "gemini-3.5-flash-lite",
       step,
-      apiKey: process.env.Gemini_API_Key!,
+      apiKey: process.env.GEMINI_API_Key!,
       defaultParameters: {
         generationConfig: {
           temperature: 0,
           maxOutputTokens: 8192,
-          thinkingConfig: { thinkingBudget: 0 },
+          thinkingConfig: { thinkingLevel: "LOW" },
         }
       }
     } as Parameters<typeof gemini>[0]
@@ -82,7 +105,7 @@ export const codeAgentFunction = inngest.createFunction(
       name: "code-agent",
       description: "An expert coding agent",
       system: PROMPT,
-      model: gemini({ model: "gemini-3.5-flash-lite" }),
+      model: geminiModel,
       tools: [
         // 1. Terminal
         createTool({
@@ -172,7 +195,7 @@ export const codeAgentFunction = inngest.createFunction(
               try {
                 const sanbox = await Sandbox.connect(sandboxId);
 
-                const contents:any = [];
+                const contents: { path: string; content: string }[] = [];
                 //console.log(contents)
 
                 for (const file of files) {
@@ -225,6 +248,10 @@ export const codeAgentFunction = inngest.createFunction(
    // console.log(result)
     const { summary, files } = result.state.data;
 
+    if (!summary || Object.keys(files || {}).length === 0) {
+      throw new Error("Gemini returned no completed files or task summary");
+    }
+
     const makeTextAgent = (name: string, system: string) => createAgent({ name, system, model: geminiModel });
 
     const fragmentTitleGenerator = makeTextAgent("fragment-title-generator", FRAGMENT_TITLE_PROMPT);
@@ -240,30 +267,12 @@ export const codeAgentFunction = inngest.createFunction(
 
   //  console.log(files)
 
-    const isError =
-      !result.state.data.summary ||
-      Object.keys(result.state.data.files || {}).length === 0;
-
-
     const sandboxUrl = await step.run("get-sandbox-url", async () => {
       const sandbox = await connectSandbox(sandboxId);
-      return `http://${sandbox.getHost(3000)}`
+      return `https://${sandbox.getHost(3000)}`
     });
 
     await step.run("save-result", async () => {
-      if (isError) {
-        return prisma.message.create({
-          data: {
-            projectId: event.data.projectId,
-            content: "Something went wrong. Please try again",
-            role: MessageRole.ASSISTANT,
-            type: MessageType.ERROR,
-          },
-
-
-        })
-      };
-
       return prisma.message.create({
         data: {
           projectId: event.data.projectId,

@@ -1,4 +1,5 @@
 "use client";
+// update by Alpha: keep project cards on the registered workspace route.
 
 import Link from "next/link";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,7 +48,7 @@ export function ProjectGrid() {
             : projects?.map((project) => (
                 <Link
                   key={project.id}
-                  href={`/projects/${project.id}`}
+                  href={`/project/${project.id}`}
                   className="group block"
                 >
                   <Card

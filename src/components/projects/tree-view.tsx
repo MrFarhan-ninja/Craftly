@@ -1,4 +1,5 @@
 "use client";
+// update by Alpha: import the file tree type from its defining utility module.
 
 import { cn } from "@/lib/utils";
 import {
@@ -12,7 +13,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
-type TreeItem = import("@/lib/utils").TreeItem;
+import type { TreeItem } from "@/lib/utils";
 
 /**
  * Choose an icon for a file based on its extension.

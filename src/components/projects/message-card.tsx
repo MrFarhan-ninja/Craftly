@@ -1,4 +1,5 @@
 "use client";
+// update by Alpha: align generated Prisma and brand imports with existing files.
 
 import { Response } from "@/components/ai-elements/response";
 import { Card } from "@/components/ui/card";
@@ -7,11 +8,11 @@ import {
   type ProjectFragment,
 } from "@/features/projects/fragment-types";
 import { cn } from "@/lib/utils";
-import type { Fragment } from "@/lib/generated/prisma/client";
-import { MessageRole, MessageType } from "@/lib/generated/prisma/enums";
+import type { Fragment } from "@/generated/prisma/client";
+import { MessageRole, MessageType } from "@/generated/prisma/enums";
 import { format } from "date-fns";
 import { ChevronRightIcon, Code2Icon } from "lucide-react";
-import { Chai0Mark } from "@/components/brand/chai0-logo";
+import { CraftlyMark } from "@/components/brand/craftly-logo";
 
 /**
  * Clickable card representing a generated fragment inside an assistant message.
@@ -109,7 +110,7 @@ function AssistantMessage({
       )}
     >
       <div className="mb-2 flex items-center gap-2 pl-2">
-        <Chai0Mark className="h-7 w-auto shrink-0" />
+        <CraftlyMark className="h-7 w-auto shrink-0" />
         <span className="text-xs text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
           {format(new Date(createdAt), "HH:mm 'on' MMM dd, yyyy")}
         </span>

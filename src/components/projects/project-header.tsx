@@ -1,10 +1,10 @@
 "use client";
+// update by Alpha: use the existing brand mark and Base UI compatible links.
 
 import Link from "next/link";
 import { ChevronDownIcon, ChevronLeftIcon, SunMoonIcon } from "lucide-react";
 import { useTheme } from "next-themes";
-import { Chai0Mark } from "@/components/brand/chai0-logo";
-import { Button } from "@/components/ui/button";
+import { CraftlyMark } from "@/components/brand/craftly-logo";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,13 +46,8 @@ export default function ProjectHeader({ projectId }: { projectId: string }) {
   return (
     <header className="flex items-center justify-between border-b p-2">
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="!pl-2 transition-opacity hover:bg-transparent hover:opacity-75 focus-visible:ring-0"
-          >
-            <Chai0Mark className="h-7 w-auto shrink-0" />
+        <DropdownMenuTrigger className="inline-flex h-8 items-center gap-1 rounded-4xl px-2 text-sm transition-opacity hover:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+            <CraftlyMark className="h-7 w-auto shrink-0" />
             <span className="text-sm font-medium capitalize">
               {isPending ? (
                 <Spinner />
@@ -61,12 +56,11 @@ export default function ProjectHeader({ projectId }: { projectId: string }) {
               )}
             </span>
             <ChevronDownIcon className="ml-2 size-4" />
-          </Button>
         </DropdownMenuTrigger>
 
         <DropdownMenuContent side="bottom" align="start">
-          <DropdownMenuItem asChild>
-            <Link href="/">
+          <DropdownMenuItem>
+            <Link href="/" className="flex items-center gap-2">
               <ChevronLeftIcon className="size-4" />
               <span>Go to Dashboard</span>
             </Link>

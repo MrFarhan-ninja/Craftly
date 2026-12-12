@@ -1,6 +1,7 @@
 "use client";
+// update by Alpha: use the brand mark that exists in this project.
 
-import { Chai0Mark } from "@/components/brand/chai0-logo";
+import { CraftlyMark } from "@/components/brand/craftly-logo";
 import { useEffect, useState } from "react";
 
 const loadingMessages = [
@@ -47,7 +48,7 @@ export default function MessageLoading() {
   return (
     <div className="group flex flex-col px-2 pb-4">
       <div className="mb-2 flex items-center gap-2 pl-2">
-        <Chai0Mark className="h-7 w-auto shrink-0" />
+        <CraftlyMark className="h-7 w-auto shrink-0" />
       </div>
       <div className="flex flex-col gap-y-4 pl-8.5">
         <ShimmerMessages />

@@ -1,4 +1,5 @@
 "use client";
+// update by Alpha: use a standard Next link styled as the action button.
 
 import { useState } from "react";
 import Link from "next/link";
@@ -75,11 +76,9 @@ export function ProjectView({ projectId }: { projectId: string }) {
               </TabsList>
 
               <div className="ml-auto flex items-center gap-x-2">
-                <Button asChild size="sm" variant="outline">
-                  <Link href="/">
+                <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/" />}>
                     <CrownIcon className="mr-2 size-4" />
                     Upgrade
-                  </Link>
                 </Button>
               </div>
             </div>

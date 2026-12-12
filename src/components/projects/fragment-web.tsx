@@ -73,6 +73,7 @@ export default function FragmentWeb({ data }: { data: ProjectFragment }) {
           </Button>
         </Hint>
       </div>
+      {/* update by Alpha: generated E2B previews use public traffic access so the browser can load this URL. */}
       <iframe
         key={fragmentKey}
         className="h-full w-full"

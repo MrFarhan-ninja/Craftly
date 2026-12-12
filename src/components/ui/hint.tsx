@@ -36,12 +36,11 @@ export function Hint({
   side = "top",
   align = "center",
 }: HintProps) {
-  const Trigger = TooltipTrigger as React.ElementType;
-
   return (
     <TooltipProvider>
       <Tooltip>
-        <Trigger asChild>{children}</Trigger>
+        {/* update by Alpha: Base UI composes the existing button through `render`. */}
+        <TooltipTrigger render={children as React.ReactElement} />
         <TooltipContent side={side} align={align}>
           {text}
         </TooltipContent>

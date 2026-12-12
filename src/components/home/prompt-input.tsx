@@ -1,7 +1,7 @@
 "use client";
+// update by Alpha: await project creation before navigating to its workspace.
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowUp, ChevronDown, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -22,18 +22,19 @@ import { useCreateProject } from "@/features/projects/hooks/projects";
 
 export function PromptInput() {
   const [prompt, setPrompt] = useState("");
-  const router = useRouter();
-  const { mutate: createProject, isPending } = useCreateProject();
+  const { mutateAsync: createProject, isPending } = useCreateProject();
 
-  function handleSubmit() {
-    createProject(prompt, {
-      onSuccess: (project) => {
-        router.push(`/projects/${project.id}`);
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      }
-    })
+  async function handleSubmit() {
+    const value = prompt.trim();
+    if (!value || isPending) return;
+
+    try {
+      const project = await createProject(value);
+      // update by Alpha: force the newly created workspace route after the action resolves.
+      window.location.assign(`/project/${project.id}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to create project");
+    }
   }
 
   /**

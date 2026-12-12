@@ -1,4 +1,5 @@
 "use client";
+// update by Alpha: point chat data imports at their actual module locations.
 
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -10,8 +11,8 @@ import {
 import {
   prefetchMessages,
   useGetMessages,
-} from "@/features/messages/hooks/messages";
-import { MessageRole } from "@/lib/generated/prisma/enums";
+} from "@/features/messages/hooks/message";
+import { MessageRole } from "@/generated/prisma/enums";
 import MessageCard from "./message-card";
 import MessageForm from "./message-form";
 import MessageLoading from "./message-loader";

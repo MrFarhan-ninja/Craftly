@@ -1,4 +1,5 @@
 "use client";
+// update by Alpha: use the existing message mutation hook module.
 
 import { useState } from "react";
 import TextareaAutosize from "react-textarea-autosize";
@@ -6,7 +7,7 @@ import { ArrowUpIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { useCreateMessage } from "@/features/messages/hooks/messages";
+import { useCreateMessage } from "@/features/messages/hooks/message";
 import { cn } from "@/lib/utils";
 
 /** Maximum allowed length for a single message. */
