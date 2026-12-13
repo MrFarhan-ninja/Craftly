@@ -15,6 +15,7 @@ import {
   gemini,
 } from "@inngest/agent-kit";
 import { FRAGMENT_TITLE_PROMPT, PROMPT, RESPONSE_PROMPT } from "@/lib/prompts";
+import { getGeminiApiKeyForUser } from "@/features/messages/model-access";
 import z from "zod";
 import {
   agentOutputText,
@@ -36,6 +37,7 @@ export const codeAgentFunction = inngest.createFunction(
     concurrency: 1,
     onFailure: async ({ event, error }) => {
       const projectId = event.data.event.data.projectId;
+      const usedOwnGeminiKey = event.data.event.data.useOwnGeminiKey === true;
       console.error("❌ Code generation failed after retries:", error);
 
       if (!projectId) return;
@@ -43,8 +45,9 @@ export const codeAgentFunction = inngest.createFunction(
       await prisma.message.create({
         data: {
           projectId,
-          content:
-            "The model is busy or rate-limited. Please try again in a few minutes.",
+          content: usedOwnGeminiKey
+            ? "Gemini could not use your API key. Check the key in AI settings and try again."
+            : "The shared model is busy or rate-limited. Please try again in a few minutes.",
           role: MessageRole.ASSISTANT,
           type: MessageType.ERROR,
         },
@@ -140,11 +143,24 @@ await step.run("restore-previous-files", async () => {
      // { messages: conversationContext.previousMessages },
     );
 
-    // FIX 1 + FIX 8: bada maxOutputTokens, aur env var ka naam GEMINI_API_KEY.
-    // .env mein bhi GEMINI_API_Key ko GEMINI_API_KEY kar do.
+    // update by Alpha: resolve a user's private Gemini key only inside the worker, never from the event payload.
+    const geminiApiKey = event.data.useOwnGeminiKey
+      ? event.data.clerkId
+        ? await getGeminiApiKeyForUser(event.data.clerkId)
+        : null
+      : process.env.GEMINI_API_KEY;
+
+    if (!geminiApiKey) {
+      throw new Error(
+        event.data.useOwnGeminiKey
+          ? "No Gemini API key is saved for this account."
+          : "GEMINI_API_KEY is not configured for the shared model.",
+      );
+    }
+
     const model = gemini({
       model: "gemini-3.5-flash-lite",
-      apiKey: process.env.GEMINI_API_KEY!,
+      apiKey: geminiApiKey,
       step,
       defaultParameters: {
         generationConfig: {

@@ -2,7 +2,9 @@
 // update by Alpha: await project creation before navigating to its workspace.
 
 import { useEffect, useState } from "react";
+import { useAuth } from "@clerk/nextjs";
 import { ArrowUpRight, RefreshCw, Sparkles, WandSparkles } from "lucide-react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +21,8 @@ import {
   promptTemplateCategories,
 } from "@/components/home/prompt-templates";
 import { useCreateProject } from "@/features/projects/hooks/projects";
+import { useModelAccess } from "@/features/messages/hooks/model-access";
+import { GeminiApiKeyDialog } from "@/components/settings/gemini-api-key-dialog";
 
 const placeholderExamples = [
   "Build a polished SaaS landing page with pricing...",
@@ -34,6 +38,17 @@ export function PromptInput() {
   const [placeholderLength, setPlaceholderLength] = useState(0);
   const [isDeletingPlaceholder, setIsDeletingPlaceholder] = useState(false);
   const { mutateAsync: createProject, isPending } = useCreateProject();
+  const { isLoaded, isSignedIn } = useAuth();
+  const { data: modelAccess, isPending: isCheckingAccess } = useModelAccess(
+    Boolean(isLoaded && isSignedIn),
+  );
+  // update by Alpha: prevent unsigned users and exhausted accounts from dispatching model jobs.
+  const canUseModel = Boolean(
+    isLoaded &&
+      isSignedIn &&
+      modelAccess &&
+      (modelAccess.hasGeminiApiKey || modelAccess.sharedRequestsRemaining > 0),
+  );
   const activeTemplates = promptTemplateCategories[activeCategory]?.templates ?? [];
   const animatedPlaceholder = placeholderExamples[placeholderIndex] ?? placeholderExamples[0];
 
@@ -67,6 +82,18 @@ export function PromptInput() {
   async function handleSubmit() {
     const value = prompt.trim();
     if (!value || isPending) return;
+    if (!isLoaded || !isSignedIn) {
+      toast.error("Sign in to use Craftly AI. You’ll get 2 shared-model requests.");
+      return;
+    }
+    if (!canUseModel) {
+      toast.error(
+        modelAccess?.sharedRequestsRemaining === 0
+          ? "Add your Gemini API key to continue building."
+          : "Checking your AI access. Please try again in a moment.",
+      );
+      return;
+    }
 
     try {
       const project = await createProject(value);
@@ -121,15 +148,35 @@ export function PromptInput() {
           className="w-full justify-between border-t border-border/50 px-3 py-2"
         >
           {/* update by Alpha: replace the old model selector with Craftly's own AI identity. */}
-          <div className="flex h-8 items-center gap-2 rounded-full border border-primary/15 bg-primary/5 px-3 text-xs font-medium text-foreground">
-            <Sparkles className="size-3.5 text-primary" />
-            <InputGroupText className="text-xs font-medium text-foreground">Craftly AI</InputGroupText>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <div className="flex h-8 items-center gap-2 rounded-full border border-primary/15 bg-primary/5 px-3 text-xs font-medium text-foreground">
+              <Sparkles className="size-3.5 text-primary" />
+              <InputGroupText className="text-xs font-medium text-foreground">Craftly AI</InputGroupText>
+            </div>
+            {isLoaded && isSignedIn ? (
+              <>
+                <span className="text-xs text-muted-foreground" aria-live="polite">
+                  {isCheckingAccess
+                    ? "Checking AI access…"
+                    : modelAccess?.hasGeminiApiKey
+                      ? "Using your Gemini key"
+                      : modelAccess?.sharedRequestsRemaining === 0
+                        ? "2 shared requests used"
+                        : `${modelAccess?.sharedRequestsRemaining ?? 2} shared requests left`}
+                </span>
+                <GeminiApiKeyDialog hasApiKey={Boolean(modelAccess?.hasGeminiApiKey)} />
+              </>
+            ) : isLoaded ? (
+              <Link href="/sign-in" className="text-xs font-medium text-primary hover:underline">
+                Sign in for 2 shared requests
+              </Link>
+            ) : null}
           </div>
           <InputGroupButton
             size="icon-sm"
             variant="default"
             onClick={handleSubmit}
-            disabled={!prompt.trim() || isPending}
+            disabled={!prompt.trim() || isPending || !canUseModel}
             aria-label="Submit prompt"
             title="Generate with Craftly AI"
           >

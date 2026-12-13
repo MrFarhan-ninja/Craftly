@@ -1,9 +1,18 @@
 "use client";
 // update by Alpha: use a standard Next link styled as the action button.
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
-import { Code, CrownIcon, EyeIcon, LoaderCircle, Sparkles } from "lucide-react";
+import {
+  Code,
+  CrownIcon,
+  EyeIcon,
+  LoaderCircle,
+  PanelRightClose,
+  PanelRightOpen,
+  Sparkles,
+} from "lucide-react";
+import { usePanelRef } from "react-resizable-panels";
 import { Button } from "@/components/ui/button";
 import {
   ResizableHandle,
@@ -33,6 +42,26 @@ export function ProjectView({ projectId }: { projectId: string }) {
   const [tabState, setTabState] = useState<"preview" | "code">("preview");
   const [previewRefreshKey, setPreviewRefreshKey] = useState(0);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isWorkspaceMinimized, setIsWorkspaceMinimized] = useState(false);
+  const workspacePanelRef = usePanelRef();
+
+  // update by Alpha: selecting a generated app always opens its Demo and restores the workspace pane.
+  const handleSelectFragment = useCallback((fragment: ProjectFragment) => {
+    setActiveFragment(fragment);
+    setTabState("preview");
+    setIsWorkspaceMinimized(false);
+    workspacePanelRef.current?.expand();
+  }, [workspacePanelRef]);
+
+  const minimizeWorkspace = () => {
+    workspacePanelRef.current?.collapse();
+    setIsWorkspaceMinimized(true);
+  };
+
+  const restoreWorkspace = () => {
+    workspacePanelRef.current?.expand();
+    setIsWorkspaceMinimized(false);
+  };
 
   // update by Alpha: refresh the visible app immediately after saving an edited source file.
   const handleFileSaved = (filePath: string, content: string) => {
@@ -52,7 +81,7 @@ export function ProjectView({ projectId }: { projectId: string }) {
   };
 
   return (
-    <div className="h-dvh min-h-0 overflow-hidden">
+    <div className="relative h-dvh min-h-0 overflow-hidden">
       <ResizablePanelGroup orientation="horizontal" className="h-full min-h-0">
         <ResizablePanel
           defaultSize={36}
@@ -63,14 +92,21 @@ export function ProjectView({ projectId }: { projectId: string }) {
           <MessageContainer
             projectId={projectId}
             activeFragment={activeFragment}
-            setActiveFragment={setActiveFragment}
+            setActiveFragment={handleSelectFragment}
             onGenerationChange={setIsGenerating}
           />
         </ResizablePanel>
 
         <ResizableHandle withHandle />
 
-        <ResizablePanel defaultSize={64} minSize={40} className="min-h-0 min-w-0">
+        <ResizablePanel
+          panelRef={workspacePanelRef}
+          collapsible
+          collapsedSize={0}
+          defaultSize={64}
+          minSize={40}
+          className="min-h-0 min-w-0"
+        >
           {/* update by Alpha: reveal the Demo and Code workspace after a generated fragment is available. */}
           {activeFragment ? (
             <Tabs
@@ -98,6 +134,16 @@ export function ProjectView({ projectId }: { projectId: string }) {
                 </TabsList>
 
                 <div className="ml-auto flex items-center gap-x-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={minimizeWorkspace}
+                    aria-label="Minimize preview pane"
+                    title="Minimize preview pane"
+                  >
+                    <PanelRightClose className="size-4" />
+                  </Button>
                   <Button
                     size="sm"
                     variant="outline"
@@ -200,6 +246,20 @@ export function ProjectView({ projectId }: { projectId: string }) {
           )}
         </ResizablePanel>
       </ResizablePanelGroup>
+      {isWorkspaceMinimized && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="absolute right-3 top-3 z-20 shadow-sm"
+          onClick={restoreWorkspace}
+          aria-label="Restore preview pane"
+          title="Restore preview pane"
+        >
+          <PanelRightOpen className="size-4" />
+          <span>Show preview</span>
+        </Button>
+      )}
     </div>
   );
 }

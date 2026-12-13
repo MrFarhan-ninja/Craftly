@@ -12,8 +12,18 @@ function createPrismaClient() {
     throw new Error("DATABASE_URL is not set");
   }
 
+  // update by Alpha: preserve Neon TLS verification while avoiding pg's deprecated sslmode alias warning.
+  const connectionUrl = new URL(url);
+  const sslMode = connectionUrl.searchParams.get("sslmode");
+  if (
+    connectionUrl.hostname.endsWith(".neon.tech") &&
+    (sslMode === "prefer" || sslMode === "require" || sslMode === "verify-ca")
+  ) {
+    connectionUrl.searchParams.set("sslmode", "verify-full");
+  }
+
   // Prisma 7+ uses driver adapters instead of baking the connection into the client.
-  const adapter = new PrismaPg({ connectionString: url });
+  const adapter = new PrismaPg({ connectionString: connectionUrl.toString() });
   return new PrismaClient({ adapter });
 }
 

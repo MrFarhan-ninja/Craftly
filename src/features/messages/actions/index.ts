@@ -5,6 +5,7 @@ import { inngest } from "@/features/inngest/client";
 import { prisma } from "@/lib/db";
 import { MessageRole, MessageType } from "@/generated/prisma/client";
 import { Sandbox } from "@e2b/code-interpreter";
+import { releaseSharedModelRequest, reserveModelRequest } from "../model-access";
 
 /**
  * Create a new user message in a project and kick off an agent run.
@@ -35,24 +36,41 @@ export const createMessage = async (value: string, projectId: string) => {
     throw new Error("Project not found");
   }
 
-  const newMessage = await prisma.message.create({
-    data: {
-      projectId,
-      content: value,
-      role: MessageRole.USER,
-      type: MessageType.RESULT,
-    },
-  });
+  // update by Alpha: reserve a signed-in user's shared-model request before enqueueing generation.
+  const reservation = await reserveModelRequest(user);
+  if (!reservation.allowed) throw new Error(reservation.error);
 
-  await inngest.send({
-    name: "code-agent/run",
-    data: {
-      value,
-      projectId,
-    },
-  });
+  try {
+    const newMessage = await prisma.message.create({
+      data: {
+        projectId,
+        content: value,
+        role: MessageRole.USER,
+        type: MessageType.RESULT,
+      },
+    });
 
-  return newMessage;
+    await inngest.send({
+      name: "code-agent/run",
+      data: {
+        value,
+        projectId,
+        clerkId: user.clerkId,
+        useOwnGeminiKey: reservation.useOwnGeminiKey,
+      },
+    });
+
+    return newMessage;
+  } catch (error) {
+    if (!reservation.useOwnGeminiKey) {
+      try {
+        await releaseSharedModelRequest(user);
+      } catch (releaseError) {
+        console.error("Failed to release a shared-model request:", releaseError);
+      }
+    }
+    throw error;
+  }
 };
 
 /**

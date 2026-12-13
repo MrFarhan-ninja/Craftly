@@ -2,6 +2,7 @@
 
 import { UserButton, useAuth } from "@clerk/nextjs";
 import Link from "next/link";
+import { ModeToggle } from "@/components/ui/mode-toggle";
 
 
 export function GlassNavbar() {
@@ -13,23 +14,26 @@ export function GlassNavbar() {
         <Link href="/" className="flex items-center">
           <span className="text-lg font-semibold tracking-tight">Craftly</span>
         </Link>
-        {/* update by Alpha: use Clerk Core 3 session state for account actions. */}
-        {isLoaded &&
-          (isSignedIn ? (
-            <UserButton />
-          ) : (
-            <div className="flex items-center gap-3 text-sm font-medium">
-              <Link href="/sign-in" className="text-muted-foreground hover:text-foreground">
-                Log in
-              </Link>
-              <Link
-                href="/sign-up"
-                className="rounded-full bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90"
-              >
-                Sign up
-              </Link>
-            </div>
-          ))}
+        <div className="flex items-center gap-2">
+          {/* update by Alpha: make light, dark, and system appearance available on the homepage. */}
+          <ModeToggle />
+          {isLoaded &&
+            (isSignedIn ? (
+              <UserButton />
+            ) : (
+              <div className="flex items-center gap-3 text-sm font-medium">
+                <Link href="/sign-in" className="text-muted-foreground hover:text-foreground">
+                  Log in
+                </Link>
+                <Link
+                  href="/sign-up"
+                  className="rounded-full bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90"
+                >
+                  Sign up
+                </Link>
+              </div>
+            ))}
+        </div>
       </nav>
     </header>
   );

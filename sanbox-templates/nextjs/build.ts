@@ -9,5 +9,5 @@ Template.build(nextJSTemplate , "craftly-build" , {
     cpuCount: 4,
     memoryMB: 4096,
     onBuildLogs: defaultBuildLogger(),
-    apiKey:"yours_api_key_here",                                          
+    apiKey:"your-e2b-api-key-here",                                          
 })
