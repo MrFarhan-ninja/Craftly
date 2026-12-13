@@ -1,8 +1,8 @@
 "use client";
 // update by Alpha: align generated Prisma and brand imports with existing files.
+// update by Alpha: present user and assistant turns in a focused chat layout.
 
 import { Response } from "@/components/ai-elements/response";
-import { Card } from "@/components/ui/card";
 import {
   parseFragmentFiles,
   type ProjectFragment,
@@ -65,10 +65,10 @@ function FragmentCard({
  */
 function UserMessage({ content }: { content: string }) {
   return (
-    <div className="flex justify-end pb-4 pl-10 pr-2">
-      <Card className="max-w-[80%] break-words rounded-lg border-none bg-muted p-2 shadow-none">
+    <div className="mx-auto flex w-full max-w-3xl justify-end px-4 py-3 sm:px-6">
+      <div className="max-w-[88%] whitespace-pre-wrap break-words rounded-3xl bg-muted px-4 py-3 text-sm leading-6 shadow-sm sm:max-w-[82%]">
         {content}
-      </Card>
+      </div>
     </div>
   );
 }
@@ -105,19 +105,22 @@ function AssistantMessage({
   return (
     <div
       className={cn(
-        "group flex flex-col px-2 pb-4",
+        "group mx-auto flex w-full max-w-3xl items-start gap-3 px-4 py-5 sm:gap-4 sm:px-6",
         type === MessageType.ERROR && "text-red-700 dark:text-red-500"
       )}
     >
-      <div className="mb-2 flex items-center gap-2 pl-2">
-        <CraftlyMark className="h-7 w-auto shrink-0" />
-        <span className="text-xs text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
-          {format(new Date(createdAt), "HH:mm 'on' MMM dd, yyyy")}
-        </span>
+      <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <CraftlyMark className="h-5 w-auto" />
       </div>
 
-      <div className="flex flex-col gap-y-4 pl-8.5">
-        <Response>{content}</Response>
+      <div className="min-w-0 flex-1">
+        <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className="text-sm font-semibold">Craftly</span>
+          <time className="text-[11px] text-muted-foreground">
+            {format(new Date(createdAt), "HH:mm '·' MMM dd")}
+          </time>
+        </div>
+        <Response className="text-sm leading-7 [&_p]:my-2 [&_li]:my-1">{content}</Response>
         {fragment && type === MessageType.RESULT && (
           <FragmentCard
             fragment={fragment}

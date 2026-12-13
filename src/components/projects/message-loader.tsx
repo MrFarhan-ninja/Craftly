@@ -4,6 +4,8 @@
 import { CraftlyMark } from "@/components/brand/craftly-logo";
 import { useEffect, useState } from "react";
 
+// update by Alpha: align the pending response with the new assistant message layout.
+
 const loadingMessages = [
   "Thinking...",
   "Loading...",
@@ -46,11 +48,12 @@ function ShimmerMessages() {
  */
 export default function MessageLoading() {
   return (
-    <div className="group flex flex-col px-2 pb-4">
-      <div className="mb-2 flex items-center gap-2 pl-2">
-        <CraftlyMark className="h-7 w-auto shrink-0" />
+    <div className="group mx-auto flex w-full max-w-3xl items-start gap-3 px-4 py-5 sm:gap-4 sm:px-6">
+      <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <CraftlyMark className="h-5 w-auto" />
       </div>
-      <div className="flex flex-col gap-y-4 pl-8.5">
+      <div className="min-w-0 flex-1 pt-1">
+        <p className="mb-2 text-sm font-semibold">Craftly</p>
         <ShimmerMessages />
       </div>
     </div>

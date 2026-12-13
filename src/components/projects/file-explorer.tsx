@@ -2,7 +2,8 @@
 // update by Alpha: restore the typed file tree helper used by this explorer.
 
 import { Fragment, useCallback, useMemo, useState } from "react";
-import { CopyCheckIcon, CopyIcon } from "lucide-react";
+import { CopyCheckIcon, CopyIcon, PencilIcon, SaveIcon, XIcon } from "lucide-react";
+import { toast } from "sonner";
 import {
   Breadcrumb,
   BreadcrumbEllipsis,
@@ -21,6 +22,7 @@ import {
 import { convertFilesToTreeItems } from "@/lib/utils";
 import { CodeView } from "./code-view";
 import { TreeView } from "./tree-view";
+import { saveFragmentFile } from "@/features/messages/actions";
 
 /**
  * Breadcrumb trail for the currently selected file path.
@@ -107,13 +109,25 @@ function getLanguageFromExtension(filename: string) {
  * Two-pane file explorer for a generated fragment.
  *
  * The left resizable pane shows a {@link TreeView} of files; the right pane
- * shows the selected file via {@link CodeView}, with a breadcrumb and a
- * copy-to-clipboard button. Selects the first file by default.
+ * shows the selected file with copy and edit controls. Saves edits to the
+ * active sandbox and returns to the refreshed preview.
  *
  * @param files - Map of file path to file contents to browse.
  */
-export function FileExplorer({ files }: { files: Record<string, string> }) {
+// update by Alpha: provide a saveable source editor so code changes reach the live preview.
+export function FileExplorer({
+  files,
+  fragmentId,
+  onSaved,
+}: {
+  files: Record<string, string>;
+  fragmentId: string;
+  onSaved: (filePath: string, content: string) => void;
+}) {
   const [copied, setCopied] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [draft, setDraft] = useState("");
   const [selectedFile, setSelectedFile] = useState<string | null>(() => {
     const fileKeys = Object.keys(files);
     return fileKeys.length > 0 ? fileKeys[0] : null;
@@ -125,10 +139,33 @@ export function FileExplorer({ files }: { files: Record<string, string> }) {
     (filePath: string) => {
       if (files[filePath]) {
         setSelectedFile(filePath);
+        setDraft(files[filePath]);
+        setIsEditing(false);
       }
     },
     [files]
   );
+
+  const handleSave = useCallback(async () => {
+    if (!selectedFile || isSaving) return;
+
+    setIsSaving(true);
+    try {
+      const result = await saveFragmentFile(fragmentId, selectedFile, draft);
+      if ("error" in result) {
+        toast.error(result.error);
+        return;
+      }
+
+      onSaved(selectedFile, draft);
+      setIsEditing(false);
+      toast.success("Saved and refreshed the preview");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save this file");
+    } finally {
+      setIsSaving(false);
+    }
+  }, [draft, fragmentId, isSaving, onSaved, selectedFile]);
 
   const handleCopy = useCallback(() => {
     if (selectedFile && files[selectedFile]) {
@@ -164,26 +201,71 @@ export function FileExplorer({ files }: { files: Record<string, string> }) {
           <div className="flex h-full min-h-0 w-full flex-col">
             <div className="flex shrink-0 items-center justify-between gap-x-2 border-b bg-sidebar/50 px-4 py-2">
               <FileBreadcrumb filePath={selectedFile} />
-              <Hint text="Copy to clipboard" side="bottom">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 hover:bg-background/80"
-                  onClick={handleCopy}
-                >
-                  {copied ? (
-                    <CopyCheckIcon className="h-4 w-4 text-green-500" />
-                  ) : (
-                    <CopyIcon className="h-4 w-4" />
-                  )}
-                </Button>
-              </Hint>
+              <div className="flex items-center gap-1">
+                {isEditing ? (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={isSaving}
+                      onClick={() => {
+                        setDraft(files[selectedFile]);
+                        setIsEditing(false);
+                      }}
+                    >
+                      <XIcon className="mr-1 size-4" /> Cancel
+                    </Button>
+                    <Button size="sm" disabled={isSaving || draft === files[selectedFile]} onClick={() => void handleSave()}>
+                      {isSaving ? <CopyCheckIcon className="mr-1 size-4 animate-pulse" /> : <SaveIcon className="mr-1 size-4" />}
+                      {isSaving ? "Saving…" : "Save"}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Hint text="Copy to clipboard" side="bottom">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Copy file contents"
+                        className="h-8 w-8 hover:bg-background/80"
+                        onClick={handleCopy}
+                      >
+                        {copied ? (
+                          <CopyCheckIcon className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <CopyIcon className="h-4 w-4" />
+                        )}
+                      </Button>
+                    </Hint>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setDraft(files[selectedFile]);
+                        setIsEditing(true);
+                      }}
+                    >
+                      <PencilIcon className="mr-1 size-4" /> Edit
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
             <div className="min-h-0 flex-1 overflow-auto">
-              <CodeView
-                code={files[selectedFile]}
-                lang={getLanguageFromExtension(selectedFile)}
-              />
+              {isEditing ? (
+                <textarea
+                  aria-label={`Edit ${selectedFile}`}
+                  spellCheck={false}
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  className="h-full min-h-full w-full resize-none bg-background p-4 font-mono text-sm leading-7 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                />
+              ) : (
+                <CodeView
+                  code={files[selectedFile]}
+                  lang={getLanguageFromExtension(selectedFile)}
+                />
+              )}
             </div>
           </div>
         ) : (

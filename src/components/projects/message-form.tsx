@@ -1,6 +1,8 @@
 "use client";
 // update by Alpha: use the existing message mutation hook module.
 
+// update by Alpha: give the project chat a compact ChatGPT-style composer.
+
 import { useState } from "react";
 import TextareaAutosize from "react-textarea-autosize";
 import { ArrowUpIcon } from "lucide-react";
@@ -18,13 +20,12 @@ const MAX_LENGTH = 1000;
  *
  * Validates that the message is non-empty and within {@link MAX_LENGTH},
  * sends it, clears the field on success, and reports outcomes via toasts.
- * Cmd/Ctrl+Enter submits.
+ * Enter sends; Shift+Enter inserts a new line.
  *
  * @param projectId - The project the message is sent to.
  */
 export default function MessageForm({ projectId }: { projectId: string }) {
   const [content, setContent] = useState("");
-  const [isFocused, setIsFocused] = useState(false);
   const { mutateAsync, isPending } = useCreateMessage(projectId);
 
   /**
@@ -33,10 +34,7 @@ export default function MessageForm({ projectId }: { projectId: string }) {
   async function onSubmit() {
     const trimmed = content.trim();
 
-    if (!trimmed) {
-      toast.error("Message description is required");
-      return;
-    }
+    if (!trimmed) return;
 
     if (trimmed.length > MAX_LENGTH) {
       toast.error("Description is too long");
@@ -59,40 +57,45 @@ export default function MessageForm({ projectId }: { projectId: string }) {
         void onSubmit();
       }}
       className={cn(
-        "relative rounded-xl border bg-sidebar p-4 pt-1 transition-all dark:bg-sidebar",
-        isFocused && "shadow-lg ring-2 ring-primary/20"
+        "mx-auto w-full max-w-3xl rounded-3xl border border-border/70 bg-card px-3 py-2 shadow-sm transition focus-within:border-primary/40 focus-within:shadow-md focus-within:ring-4 focus-within:ring-primary/10 sm:px-4"
       )}
     >
+      <label htmlFor={`message-${projectId}`} className="sr-only">
+        Message Craftly
+      </label>
       <TextareaAutosize
+        id={`message-${projectId}`}
         value={content}
         onChange={(event) => setContent(event.target.value)}
         disabled={isPending}
-        placeholder="Describe what you want to create..."
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
-        minRows={3}
-        maxRows={8}
+        placeholder="Message Craftly…"
+        maxLength={MAX_LENGTH}
+        minRows={1}
+        maxRows={6}
         className={cn(
-          "w-full resize-none border-none bg-transparent pt-4 outline-none",
+          "max-h-40 w-full resize-none border-none bg-transparent px-1 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground/80",
           isPending && "opacity-50"
         )}
         onKeyDown={(event) => {
-          if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+          if (event.key === "Enter" && !event.shiftKey) {
             event.preventDefault();
             void onSubmit();
           }
         }}
       />
 
-      <div className="flex items-end justify-between gap-x-2 pt-2">
-        <div className="font-mono text-[10px] text-muted-foreground">
-          <kbd className="pointer-events-none ml-auto inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
-            <span>&#8984;</span>Enter
-          </kbd>
-          &nbsp; to submit
+      <div className="flex items-center justify-between gap-3 pt-1">
+        <div className="flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground">
+          <span className="hidden sm:inline">Enter to send · Shift+Enter for a new line</span>
+          <span className="sm:hidden">Shift+Enter for a new line</span>
+          {content.length > 800 && (
+            <span className="shrink-0 tabular-nums">{content.length}/{MAX_LENGTH}</span>
+          )}
         </div>
         <Button
-          className={cn("size-8 rounded-full", isPending && "border bg-muted-foreground")}
+          aria-label={isPending ? "Sending message" : "Send message"}
+          title="Send message"
+          className={cn("size-9 shrink-0 rounded-full", isPending && "border bg-muted-foreground")}
           disabled={isPending || !content.trim()}
           type="submit"
         >

@@ -4,6 +4,7 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Spinner } from "@/components/ui/spinner";
+import { CraftlyMark } from "@/components/brand/craftly-logo";
 import {
   parseFragmentFiles,
   type ProjectFragment,
@@ -33,10 +34,12 @@ export default function MessageContainer({
   projectId,
   activeFragment,
   setActiveFragment,
+  onGenerationChange,
 }: {
   projectId: string;
   activeFragment: ProjectFragment | null;
   setActiveFragment: (fragment: ProjectFragment | null) => void;
+  onGenerationChange: (isGenerating: boolean) => void;
 }) {
   const queryClient = useQueryClient();
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -48,6 +51,15 @@ export default function MessageContainer({
     isError,
     error,
   } = useGetMessages(projectId);
+  const lastMessage = messages?.[messages.length - 1];
+  const isGenerating = Boolean(
+    !isPending && !isError && lastMessage?.role === MessageRole.USER,
+  );
+
+  // update by Alpha: let the preview pane react to the active assistant turn.
+  useEffect(() => {
+    onGenerationChange(isGenerating);
+  }, [isGenerating, onGenerationChange]);
 
   useEffect(() => {
     if (projectId) {
@@ -78,7 +90,7 @@ export default function MessageContainer({
 
   if (isPending) {
     return (
-      <div className="flex h-full items-center justify-center">
+      <div className="flex min-h-0 flex-1 items-center justify-center">
         <Spinner className="text-primary" />
       </div>
     );
@@ -86,8 +98,8 @@ export default function MessageContainer({
 
   if (isError) {
     return (
-      <div className="flex h-full items-center justify-center text-red-500">
-        Error: {error?.message || "Failed to load messages"}
+      <div className="flex min-h-0 flex-1 items-center justify-center px-6 text-center text-sm text-destructive">
+        <p role="alert">Couldn’t load this conversation: {error?.message || "Please try again."}</p>
       </div>
     );
   }
@@ -95,23 +107,30 @@ export default function MessageContainer({
   if (!messages || messages.length === 0) {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
-        <div className="flex flex-1 items-center justify-center text-muted-foreground">
-          No messages yet. Start a conversation!
+        {/* update by Alpha: provide a ChatGPT-style welcome state above a pinned composer. */}
+        <div className="flex min-h-0 flex-1 items-center justify-center px-6 text-center">
+          <div className="max-w-xs">
+            <div className="mx-auto mb-4 flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <CraftlyMark className="h-6 w-auto" />
+            </div>
+            <h2 className="text-base font-semibold tracking-tight">What are we building?</h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              Describe the outcome you want. Craftly will build it and show the live preview alongside this chat.
+            </p>
+          </div>
         </div>
-        <div className="relative p-3 pt-1">
-          <div className="pointer-events-none absolute -top-6 left-0 right-0 h-6 bg-gradient-to-b from-transparent to-background" />
+        <div className="border-t bg-background/90 px-3 pb-3 pt-3 shadow-[0_-8px_24px_-24px_var(--foreground)] backdrop-blur">
           <MessageForm projectId={projectId} />
         </div>
       </div>
     );
   }
 
-  const lastMessage = messages[messages.length - 1];
-  const isLastMessageUser = lastMessage.role === MessageRole.USER;
+  const isLastMessageUser = lastMessage?.role === MessageRole.USER;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth">
         {messages.map((message) => (
           <MessageCard
             key={message.id}
@@ -128,8 +147,7 @@ export default function MessageContainer({
         <div ref={bottomRef} />
       </div>
 
-      <div className="relative p-2 pt-1">
-        <div className="pointer-events-none absolute -top-6 left-0 right-0 h-6 bg-gradient-to-b from-transparent to-background" />
+      <div className="border-t bg-background/90 px-3 pb-3 pt-3 shadow-[0_-8px_24px_-24px_var(--foreground)] backdrop-blur">
         <MessageForm projectId={projectId} />
       </div>
     </div>

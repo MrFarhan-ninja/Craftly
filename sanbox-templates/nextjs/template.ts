@@ -10,4 +10,5 @@ export const template = Template()
     'mv /home/user/nextjs-app/* /home/user/ && rm -rf /home/user/nextjs-app'
   )
   .setWorkdir('/home/user')
+  .runCmd('bun add clsx tailwind-merge class-variance-authority lucide-react')
   .setStartCmd('bun --bun run dev --turbo', waitForURL('http://localhost:3000'))
