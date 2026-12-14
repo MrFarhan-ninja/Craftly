@@ -4,6 +4,7 @@ import { GlassNavbar } from "@/components/home/glass-navbar";
 import { HomeBackground } from "@/components/home/home-background";
 import { HeroHeading } from "@/components/home/hero-heading";
 import { PromptInput } from "@/components/home/prompt-input";
+import { ClientShowcase } from "@/components/home/client-showcase";
 import { ProjectGrid } from "@/features/projects/components/project-grid";
 import { onBoardUser } from "@/features/auth/actions";
 
@@ -26,7 +27,11 @@ export default async function DashboardPage() {
           <PromptInput />
         </div>
 
-        <div className="mt-20 w-full max-w-6xl border-t border-border/50 pt-12 sm:mt-24 sm:pt-14">
+        <div className="mt-14 w-full max-w-6xl sm:mt-16">
+          <ClientShowcase />
+        </div>
+
+        <div className="mt-16 w-full max-w-6xl border-t border-border/50 pt-12 sm:mt-20 sm:pt-14">
           <ProjectGrid />
         </div>
       </main>

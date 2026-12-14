@@ -17,6 +17,14 @@ import {
   Ruler,
   Sparkles,
   CircleUserRound,
+  Code2,
+  Dumbbell,
+  GraduationCap,
+  MapPinned,
+  MessageCircle,
+  Music2,
+  ShoppingBag,
+  Utensils,
   Users,
 } from "lucide-react";
 
@@ -188,6 +196,151 @@ export const promptTemplateCategories: PromptTemplateCategory[] = [
         icon: Palette,
         prompt:
           "Build a drawing canvas with brush size and color picker, eraser, clear canvas, and save-as-image export",
+      },
+    ],
+  },
+  {
+    name: "E-commerce",
+    templates: [
+      {
+        label: "Product Store",
+        icon: ShoppingBag,
+        prompt:
+          "Build a modern product store with category filters, product cards, image gallery, cart drawer, and a smooth checkout summary",
+      },
+      {
+        label: "Subscription Box",
+        icon: Sparkles,
+        prompt:
+          "Build a subscription box storefront with plan comparison, product preferences quiz, delivery schedule, and account management area",
+      },
+      {
+        label: "Marketplace",
+        icon: Briefcase,
+        prompt:
+          "Build a marketplace dashboard with seller profiles, searchable listings, favorites, messaging, and an order tracking timeline",
+      },
+      {
+        label: "Flash Sale",
+        icon: Clock,
+        prompt:
+          "Build a flash sale landing page with countdown timer, inventory progress bars, featured products, and email signup alerts",
+      },
+    ],
+  },
+  {
+    name: "Education",
+    templates: [
+      {
+        label: "Course Platform",
+        icon: GraduationCap,
+        prompt:
+          "Build an online course platform with lesson sidebar, video progress, notes panel, quizzes, and a completion certificate state",
+      },
+      {
+        label: "Study Planner",
+        icon: CalendarDays,
+        prompt:
+          "Build a study planner with subject goals, weekly schedule, focus sessions, streak tracking, and upcoming assignment reminders",
+      },
+      {
+        label: "Flashcards",
+        icon: ClipboardList,
+        prompt:
+          "Build a flashcard study app with flip animations, spaced-repetition controls, deck management, progress stats, and keyboard shortcuts",
+      },
+      {
+        label: "Tutor Dashboard",
+        icon: Users,
+        prompt:
+          "Build a tutor dashboard with student progress cards, lesson calendar, assignment review queue, and parent update notes",
+      },
+    ],
+  },
+  {
+    name: "Health & wellness",
+    templates: [
+      {
+        label: "Fitness Planner",
+        icon: Dumbbell,
+        prompt:
+          "Build a fitness planner with workout library, weekly routine builder, exercise details, completion tracking, and progress charts",
+      },
+      {
+        label: "Meal Planner",
+        icon: Utensils,
+        prompt:
+          "Build a meal planner with recipe cards, dietary filters, weekly calendar, grocery list generator, and nutrition summary",
+      },
+      {
+        label: "Mood Journal",
+        icon: MessageCircle,
+        prompt:
+          "Build a mood journal with daily check-ins, mood trends, private notes, reflection prompts, and a calming empty state",
+      },
+      {
+        label: "Meditation Timer",
+        icon: Clock,
+        prompt:
+          "Build a meditation timer with guided session cards, duration picker, ambient sound controls, breathing animation, and streak history",
+      },
+    ],
+  },
+  {
+    name: "Travel & events",
+    templates: [
+      {
+        label: "Trip Planner",
+        icon: MapPinned,
+        prompt:
+          "Build a trip planner with destination cards, day-by-day itinerary, map-style stops list, packing checklist, and budget summary",
+      },
+      {
+        label: "Event Tickets",
+        icon: Music2,
+        prompt:
+          "Build an event ticketing page with event hero, date selector, ticket tiers, seat section, order summary, and QR ticket state",
+      },
+      {
+        label: "Restaurant Guide",
+        icon: Utensils,
+        prompt:
+          "Build a restaurant discovery app with cuisine filters, location cards, opening hours, ratings, reservation form, and saved places",
+      },
+      {
+        label: "Travel Journal",
+        icon: NotebookPen,
+        prompt:
+          "Build a travel journal with trip timeline, photo placeholders, location tags, highlight notes, and a shareable trip summary",
+      },
+    ],
+  },
+  {
+    name: "Developer tools",
+    templates: [
+      {
+        label: "API Explorer",
+        icon: Code2,
+        prompt:
+          "Build an API explorer with request method selector, endpoint input, headers editor, response viewer, and saved request history",
+      },
+      {
+        label: "Issue Tracker",
+        icon: ListChecks,
+        prompt:
+          "Build an issue tracker with status columns, priority badges, assignee filters, issue detail drawer, and activity timeline",
+      },
+      {
+        label: "Changelog",
+        icon: Sparkles,
+        prompt:
+          "Build a product changelog with version timeline, release cards, category filters, search, and a subscribe-for-updates form",
+      },
+      {
+        label: "JSON Formatter",
+        icon: Ruler,
+        prompt:
+          "Build a JSON formatter with editable input and output panes, format and minify actions, validation errors, and copy buttons",
       },
     ],
   },

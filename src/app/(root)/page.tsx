@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Check, Code2, Layers3, Sparkles, WandSparkles } from "lucide-react";
 import { GlassNavbar } from "@/components/home/glass-navbar";
 import { HomeBackground } from "@/components/home/home-background";
+import { ClientShowcase } from "@/components/home/client-showcase";
 
 // update by Alpha: make the root route a public landing page before sign-in.
 const steps = [
@@ -158,6 +159,10 @@ export default function Home() {
             ))}
           </div>
         </section>
+
+        <div className="mt-16 w-full sm:mt-20">
+          <ClientShowcase showDemos />
+        </div>
 
         <section className="mt-16 flex flex-col items-center justify-between gap-5 rounded-3xl border border-primary/15 bg-primary/[0.04] px-6 py-8 text-center sm:mt-20 sm:flex-row sm:px-10 sm:py-9 sm:text-left">
           <div>

@@ -20,6 +20,7 @@ import { Spinner } from "@/components/ui/spinner";
 import {
   getRandomPromptTemplate,
   promptTemplateCategories,
+  type PromptTemplate,
 } from "@/components/home/prompt-templates";
 import { useCreateProject } from "@/features/projects/hooks/projects";
 import { useModelAccess } from "@/features/messages/hooks/model-access";
@@ -32,10 +33,18 @@ const placeholderExamples = [
   "Make a booking app with a live calendar...",
 ];
 
+function shuffleTemplates(templates: PromptTemplate[]) {
+  return [...templates].sort(() => Math.random() - 0.5);
+}
+
 export function PromptInput() {
   const [prompt, setPrompt] = useState("");
   const router = useRouter();
   const [activeCategory, setActiveCategory] = useState(0);
+  const [visibleTemplates, setVisibleTemplates] = useState<PromptTemplate[]>(
+    () => promptTemplateCategories[0]?.templates ?? [],
+  );
+  const [ideasRevision, setIdeasRevision] = useState(0);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [placeholderLength, setPlaceholderLength] = useState(0);
   const [isDeletingPlaceholder, setIsDeletingPlaceholder] = useState(false);
@@ -51,7 +60,7 @@ export function PromptInput() {
       modelAccess &&
       (modelAccess.hasGeminiApiKey || modelAccess.sharedRequestsRemaining > 0),
   );
-  const activeTemplates = promptTemplateCategories[activeCategory]?.templates ?? [];
+  const activeTemplates = visibleTemplates;
   const animatedPlaceholder = placeholderExamples[placeholderIndex] ?? placeholderExamples[0];
 
   // update by Alpha: cycle through typed prompt ideas while the composer is empty.
@@ -116,16 +125,28 @@ export function PromptInput() {
   }
 
   /**
-   * Load a random template prompt into the input ("Random idea").
+   * Replace the starter cards with the next category and a fresh card order,
+   * then load the first fresh idea into the composer.
    */
   function shuffleSuggestions() {
-    const nextTemplate = getRandomPromptTemplate();
-    const nextCategory = promptTemplateCategories.findIndex((category) =>
-      category.templates.some((template) => template.label === nextTemplate.label),
+    const nextCategory = (activeCategory + 1) % promptTemplateCategories.length;
+    const nextTemplates = shuffleTemplates(
+      promptTemplateCategories[nextCategory]?.templates ?? [getRandomPromptTemplate()],
     );
+    const nextTemplate = nextTemplates[0];
 
-    if (nextCategory >= 0) setActiveCategory(nextCategory);
+    if (nextCategory >= 0) {
+      setActiveCategory(nextCategory);
+      setVisibleTemplates(nextTemplates);
+      setIdeasRevision((revision) => revision + 1);
+    }
     setPrompt(nextTemplate.prompt);
+  }
+
+  function selectCategory(index: number) {
+    setActiveCategory(index);
+    setVisibleTemplates(promptTemplateCategories[index]?.templates ?? []);
+    setIdeasRevision((revision) => revision + 1);
   }
 
   return (
@@ -207,39 +228,43 @@ export function PromptInput() {
         </div>
 
         {/* update by Alpha: make starter ideas switch by category instead of listing every preset together. */}
-        <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
+        <div className="mb-4 flex flex-wrap gap-2 pb-1">
           {promptTemplateCategories.map((category, index) => (
             <Button
               key={category.name}
               type="button"
               size="sm"
               variant={activeCategory === index ? "secondary" : "ghost"}
-              className={`shrink-0 rounded-full ${activeCategory === index ? "bg-primary/10 text-primary hover:bg-primary/15" : "text-muted-foreground"}`}
+              className={`shrink-0 rounded-full transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-primary/8 hover:text-primary active:scale-95 ${activeCategory === index ? "scale-[1.03] bg-primary/10 text-primary shadow-sm hover:bg-primary/15" : "text-muted-foreground"}`}
               aria-pressed={activeCategory === index}
-              onClick={() => setActiveCategory(index)}
+              onClick={() => selectCategory(index)}
             >
               {category.name}
             </Button>
           ))}
         </div>
 
-        <div key={promptTemplateCategories[activeCategory]?.name} className="grid gap-2 sm:grid-cols-2">
-          {activeTemplates.map(({ label, icon: Icon, prompt: templatePrompt }) => (
+        <div
+          key={`${promptTemplateCategories[activeCategory]?.name}-${ideasRevision}`}
+          className="grid gap-2 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-[0.98] motion-safe:slide-in-from-bottom-2 duration-500 ease-out sm:grid-cols-2"
+        >
+          {activeTemplates.map(({ label, icon: Icon, prompt: templatePrompt }, index) => (
             <button
               key={label}
               type="button"
               disabled={isPending}
               onClick={() => applySuggestion(templatePrompt)}
-              className="group flex min-w-0 items-center gap-3 rounded-xl border border-border/55 bg-background/60 p-3 text-left transition duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-primary/[0.035] hover:shadow-sm disabled:pointer-events-none disabled:opacity-50"
+              style={{ animationDelay: `${index * 70}ms` }}
+              className="group flex min-w-0 items-center gap-3 rounded-xl border border-border/55 bg-background/60 p-3 text-left transition-all duration-300 ease-out hover:-translate-y-1 hover:border-primary/35 hover:bg-primary/[0.045] hover:shadow-md focus-visible:-translate-y-0.5 focus-visible:border-primary/45 focus-visible:ring-2 focus-visible:ring-primary/25 disabled:pointer-events-none disabled:opacity-50"
             >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary">
-                <Icon className="size-4" />
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-all duration-300 group-hover:rotate-3 group-hover:bg-primary/10 group-hover:text-primary">
+                <Icon className="size-4 transition-transform duration-300 group-hover:scale-110" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{label}</span>
                 <span className="mt-0.5 block truncate text-xs text-muted-foreground">{templatePrompt}</span>
               </span>
-              <ArrowUpRight className="size-4 shrink-0 text-muted-foreground/50 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
+              <ArrowUpRight className="size-4 shrink-0 text-muted-foreground/50 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
             </button>
           ))}
         </div>

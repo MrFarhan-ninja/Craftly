@@ -271,3 +271,20 @@
     @apply font-sans;
   }
 }
+
+@keyframes client-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-50% - 0.375rem));
+  }
+}
+
+.animate-client-marquee {
+  animation: client-marquee 28s linear infinite;
+}
+
+.animate-client-marquee:hover {
+  animation-play-state: paused;
+}
