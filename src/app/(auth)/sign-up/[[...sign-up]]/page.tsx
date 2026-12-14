@@ -9,7 +9,8 @@ export default function Page() {
       }
     >
       {/* update by Alpha: provide Clerk sign-up and a route back to sign-in. */}
-      <SignUp signInUrl="/sign-in" />
+      {/* update by Alpha: send new accounts to the signed-in builder dashboard. */}
+      <SignUp signInUrl="/sign-in" fallbackRedirectUrl="/dashboard" />
     </Suspense>
   );
 }

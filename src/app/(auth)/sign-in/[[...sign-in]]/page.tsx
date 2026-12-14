@@ -10,7 +10,8 @@ export default function Page() {
       }
     >
       {/* update by Alpha: link Clerk's sign-in flow to the local sign-up route. */}
-      <SignIn signUpUrl="/sign-up" withSignUp />
+      {/* update by Alpha: send authenticated users to the signed-in builder dashboard. */}
+      <SignIn signUpUrl="/sign-up" fallbackRedirectUrl="/dashboard" withSignUp />
     </Suspense>
   );
 }

@@ -1,6 +1,4 @@
-import { onBoardUser } from "@/features/auth/actions";
-
-export const instant = false;
+// update by Alpha: keep the shared route layout public; authenticate pages locally.
 export default async function RootGroupLayout({
     children,
 }: Readonly<{
@@ -8,7 +6,5 @@ export default async function RootGroupLayout({
 }>) {
 
     
-    await onBoardUser();
-
     return children
 }

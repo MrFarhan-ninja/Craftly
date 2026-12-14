@@ -15,11 +15,19 @@ export function GlassNavbar() {
           <span className="text-lg font-semibold tracking-tight">Craftly</span>
         </Link>
         <div className="flex items-center gap-2">
-          {/* update by Alpha: make light, dark, and system appearance available on the homepage. */}
+          {/* update by Alpha: make light, dark, and system appearance available on public and app pages. */}
           <ModeToggle />
           {isLoaded &&
             (isSignedIn ? (
-              <UserButton />
+              <div className="flex items-center gap-3">
+                <Link
+                  href="/dashboard"
+                  className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Dashboard
+                </Link>
+                <UserButton />
+              </div>
             ) : (
               <div className="flex items-center gap-3 text-sm font-medium">
                 <Link href="/sign-in" className="text-muted-foreground hover:text-foreground">
