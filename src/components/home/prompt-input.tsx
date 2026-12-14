@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { ArrowUpRight, RefreshCw, Sparkles, WandSparkles } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +34,7 @@ const placeholderExamples = [
 
 export function PromptInput() {
   const [prompt, setPrompt] = useState("");
+  const router = useRouter();
   const [activeCategory, setActiveCategory] = useState(0);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [placeholderLength, setPlaceholderLength] = useState(0);
@@ -98,7 +100,7 @@ export function PromptInput() {
     try {
       const project = await createProject(value);
       // update by Alpha: force the newly created workspace route after the action resolves.
-      window.location.assign(`/project/${project.id}`);
+      router.push(`/project/${project.id}`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to create project");
     }

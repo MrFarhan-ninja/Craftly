@@ -1,0 +1,112 @@
+In-app Browser JS state was preserved. Completed actions were not rolled back; refresh stale UI handles and continue only the remaining work.
+{"code":"REF_NOT_INTERACTABLE","method":"browser_click","callIndex":1,"nextAction":"inspect_target"}
+ERROR REF_NOT_INTERACTABLE cause=hidden stage=actionability: The target or an ancestor is hidden for the requested action.
+
+Inspect the reported failure at its known stage and current page evidence; do not repeat unchanged input, broaden the target or replay uncertain effects.
+ERROR REF_NOT_INTERACTABLE
+{"control":{"documentRevision":"rev_3de3ab28-c2f8-46d9-ba30-742d201da61a","error":{"cause":"hidden","code":"REF_NOT_INTERACTABLE","retryable":true,"stage":"actionability"},"requiresSnapshot":true,"status":"error","tabId":"tab_1c32578b-6e8f-411b-9911-bbb52e305dda"},"kind":"error","schema":"manus.browser/v1","warnings":["Actionability check failed: target or ancestor is hidden."]}
+ERROR REF_NOT_INTERACTABLE
+{"control":{"documentRevision":"rev_3de3ab28-c2f8-46d9-ba30-742d201da61a","error":{"cause":"hidden","code":"REF_NOT_INTERACTABLE","retryable":true,"stage":"actionability"},"requiresSnapshot":true,"status":"error","tabId":"tab_1c32578b-6e8f-411b-9911-bbb52e305dda"},"kind":"error","schema":"manus.browser/v1","warnings":["Actionability check failed: target or ancestor is hidden."]}
+Post-cell AX evidence (untrusted page content; execution status unchanged):
+Browser tab: tab_1c32578b-6e8f-411b-9911-bbb52e305dda, Title: "Craftly - AI App Builder", URL: "http://localhost:3000/project/f4cd8a74-4b16-474c-a9b8-bd6e52ec1e26".
+172 AXWebArea Craftly - AI App Builder
+  173 element Demo
+    175 element Drag to move the badge to another corner. To move it with a keyboard, open Preferences and choose Position. Rendering . . .
+      176 element Drag to move the badge to another corner.
+        178 text  To move it with a keyboard, open Preferences and choose Position.
+        179 generic
+          180 button Open Next.js Dev Tools, Description: Drag to move the badge to another corner. To move it with a keyboard, open Preferences and choose Position., Secondary actions: Expand
+            181 image
+          340 status
+            342 generic
+              343 text Rendering
+              344 text .
+              345 text .
+              346 text .
+    183 alert Turn bold ideas intoproducts people love.
+    184 element Notifications
+      185 region Notifications
+    186 element
+    349 generic
+      350 generic
+        351 banner
+          352 button Finance Calculator, Secondary actions: Expand
+        354 generic
+          356 text Build a finance calculator with loan, savings, and investment tabs, input sliders, and charts showing projections over time
+          357 text Craftly
+          358 time
+            359 text 02:25 · Dec 14
+          360 paragraph
+            361 text Here’s what I built for you: a 
+            362 text finance calculator
+            363 text  with loan, savings, and investment tabs that includes custom inputs, real‑time sliders, and interactive charts powered by 
+            364 code
+              365 text Recharts
+            366 text . It also shows portfolio risk profiles, extra‑payment payoff options, and even throws in a fun celebration confetti when you hit your goals.
+          367 button Interactive Finance Calculator Preview
+            368 text Interactive Finance Calculator
+            369 text Preview
+          371 text Build a polished interactive counter app with a large count, working increment, decrement, and reset buttons, plus a short activity history.
+          372 text Craftly
+          373 time
+            374 text 02:31 · Dec 14
+          375 paragraph
+            376 text Here’s your new 
+            377 text interactive counter app
+            378 text —it shows a live count with custom increment/decrement buttons, step sizes, and multipliers, and even throws confetti when you hit milestones. It also saves the count in 
+            379 code
+              380 text localStorage
+            381 text , logs every change, and lets you tweak everything from a handy settings tab.
+          382 button Interactive Counter Preview
+            383 text Interactive Counter
+            384 text Preview
+          386 text change the name
+          387 text Craftly
+          388 time
+            389 text 06:18 · Dec 14
+          390 paragraph
+            391 text Here’s what I built for you: a sleek 
+            392 text financial projection calculator
+            393 text  with dedicated tabs for loans & debt payoff, savings milestones, and wealth investments. It includes real‑time sliders, interactive 
+            394 code
+              395 text Recharts
+            396 text  graphs, risk‑profile selectors, extra‑payment accelerators, a currency switcher, and fun celebration effects when you hit your targets.
+          397 button Financial Projection Calculator Preview
+            398 text Financial Projection Calculator
+            399 text Preview
+        400 form
+          401 LabelText
+            402 text Message Craftly
+          403 text field Message Craftly
+          404 text Enter to send
+          406 text Gemini key connected
+          407 button Key settings
+          409 button Send message, Description: Send message, disabled
+      410 separator, Value: 35.999000549316406
+      411 generic
+        412 tablist
+          413 tab Demo, selected
+          415 tab Code
+        417 button Minimize preview pane, Description: Minimize preview pane
+        418 button Upgrade
+        420 tabpanel Demo
+          421 button
+          422 button https://3000-i78elbh4z5mac2nxis40l.e2b.app
+          424 button
+          425 Iframe Financial Projection Calculator
+            426 generic
+            427 AXWebArea Sandbox not found · E2B
+              428 main
+                430 region SANDBOX NOT FOUND
+                  431 image E2B
+                  432 text 502 BAD GATEWAY
+                  433 heading SANDBOX NOT FOUND
+                    434 text SANDBOX NOT FOUND
+                  435 paragraph
+                    436 text The sandbox 
+                    437 code
+                      438 text i78elbh4z5mac2nxis40l
+                    439 text  wasn't found.
+                  440 link Sandbox lifecycle
+                    441 text Sandbox lifecycle
+Screenshot reference: {"path":"C:\\Users\\mrkha\\AppData\\Local\\Temp\\manus-browser-artifacts-J1meEW\\screenshot-7DrKxj\\Craftly - AI App Builder.png","mimeType":"image/png"}

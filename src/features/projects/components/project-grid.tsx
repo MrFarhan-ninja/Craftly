@@ -130,7 +130,7 @@ function ProjectCover({ projectId, projectName }: { projectId: string; projectNa
 
       const savedIndex = Number(savedCover);
       if (Number.isInteger(savedIndex) && savedIndex >= 0 && savedIndex < projectCoverStyles.length) {
-        setCoverIndex(savedIndex);
+        window.setTimeout(() => setCoverIndex(savedIndex), 0);
       }
     } catch {
       // The deterministic project cover still works when browser storage is unavailable.
@@ -510,7 +510,7 @@ function ProjectCard({
     <Card className="group relative overflow-hidden rounded-3xl border-border/60 bg-card/70 p-0 shadow-sm backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-card hover:shadow-lg hover:shadow-primary/5">
       <Link
         href={`/project/${project.id}`}
-        className="absolute inset-0 z-0 rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        className="absolute inset-0 z-10 rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         aria-label={`Open ${displayName(project.name)}`}
       />
       <div className="relative overflow-hidden">
@@ -520,7 +520,7 @@ function ProjectCard({
         <span className="absolute bottom-3 left-3 rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md">
           App project
         </span>
-        <div className="absolute right-3 top-3 z-10">
+        <div className="absolute right-3 top-3 z-20">
           <DropdownMenu>
             <DropdownMenuTrigger
               render={

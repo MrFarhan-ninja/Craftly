@@ -46,7 +46,12 @@ export function ProjectView({ projectId }: { projectId: string }) {
   const workspacePanelRef = usePanelRef();
 
   // update by Alpha: selecting a generated app always opens its Demo and restores the workspace pane.
-  const handleSelectFragment = useCallback((fragment: ProjectFragment) => {
+  const handleSelectFragment = useCallback((fragment: ProjectFragment | null) => {
+    if (!fragment) {
+      setActiveFragment(null);
+      return;
+    }
+
     setActiveFragment(fragment);
     setTabState("preview");
     setIsWorkspaceMinimized(false);
@@ -144,15 +149,13 @@ export function ProjectView({ projectId }: { projectId: string }) {
                   >
                     <PanelRightClose className="size-4" />
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    nativeButton={false}
-                    render={<Link href="/" />}
+                  <Link
+                    href="/pricing"
+                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-4xl border border-border bg-input/30 px-3 text-sm font-medium whitespace-nowrap transition-colors hover:bg-input/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                   >
                     <CrownIcon className="mr-2 size-4" />
                     Upgrade
-                  </Button>
+                  </Link>
                 </div>
               </div>
 
