@@ -14,8 +14,14 @@ import {
 
 export function ModeToggle() {
   const { setTheme, theme } = useTheme()
+  const mounted = React.useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  )
 
-  const themeLabel = theme === "system" || !theme ? "System" : theme === "dark" ? "Dark" : "Light"
+  const activeTheme = mounted ? theme : undefined
+  const themeLabel = activeTheme === "system" || !activeTheme ? "System" : activeTheme === "dark" ? "Dark" : "Light"
 
   return (
     <DropdownMenu>
@@ -48,7 +54,7 @@ export function ModeToggle() {
         >
           <Sun className="size-4 text-amber-500 transition-transform duration-300 group-hover/item:rotate-45" />
           Light
-          {theme === "light" && <Check className="ml-auto size-4 text-primary" />}
+          {activeTheme === "light" && <Check className="ml-auto size-4 text-primary" />}
         </DropdownMenuItem>
 
         <DropdownMenuItem
@@ -57,7 +63,7 @@ export function ModeToggle() {
         >
           <Moon className="size-4 text-indigo-500 transition-transform duration-300 group-hover/item:-rotate-12" />
           Dark
-          {theme === "dark" && <Check className="ml-auto size-4 text-primary" />}
+          {activeTheme === "dark" && <Check className="ml-auto size-4 text-primary" />}
         </DropdownMenuItem>
 
         <DropdownMenuItem
@@ -66,7 +72,7 @@ export function ModeToggle() {
         >
           <Monitor className="size-4 text-muted-foreground transition-transform duration-300 group-hover/item:scale-110" />
           System
-          {theme === "system" && <Check className="ml-auto size-4 text-primary" />}
+          {activeTheme === "system" && <Check className="ml-auto size-4 text-primary" />}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

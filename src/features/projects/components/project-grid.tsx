@@ -1,7 +1,7 @@
 "use client";
 // update by Alpha: give project cards a polished layout with owner-scoped actions.
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import {
@@ -242,22 +242,21 @@ export function ProjectGrid() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOrder, setSortOrder] = useState("recent");
-  const visibleProjects = projects
-    ? projects
-        .filter((project) =>
-          project.name
-            .replace(/-/g, " ")
-            .toLowerCase()
-            .includes(searchQuery.trim().toLowerCase()),
-        )
-        .sort((first, second) => {
-          if (sortOrder === "name") return first.name.localeCompare(second.name);
-          if (sortOrder === "oldest") {
-            return new Date(first.updatedAt).getTime() - new Date(second.updatedAt).getTime();
-          }
-          return new Date(second.updatedAt).getTime() - new Date(first.updatedAt).getTime();
-        })
-    : [];
+  const visibleProjects = useMemo(() => {
+    if (!projects) return [];
+
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+
+    return [...projects]
+      .filter((project) => project.name.replace(/-/g, " ").toLowerCase().includes(normalizedQuery))
+      .sort((first, second) => {
+        if (sortOrder === "name") return first.name.localeCompare(second.name);
+        if (sortOrder === "oldest") {
+          return new Date(first.updatedAt).getTime() - new Date(second.updatedAt).getTime();
+        }
+        return new Date(second.updatedAt).getTime() - new Date(first.updatedAt).getTime();
+      });
+  }, [projects, searchQuery, sortOrder]);
 
   if (!isLoaded || !isSignedIn) return null;
 

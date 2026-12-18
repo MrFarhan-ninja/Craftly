@@ -5,7 +5,7 @@ import { HomeBackground } from "@/components/home/home-background";
 import { HeroHeading } from "@/components/home/hero-heading";
 import { PromptInput } from "@/components/home/prompt-input";
 import { ClientShowcase } from "@/components/home/client-showcase";
-import { ProjectGrid } from "@/features/projects/components/project-grid";
+import { DashboardProjectLibrary } from "@/components/home/dashboard-project-library";
 import { onBoardUser } from "@/features/auth/actions";
 
 // update by Alpha: move the authenticated app builder from `/` to `/dashboard`.
@@ -32,7 +32,7 @@ export default async function DashboardPage() {
         </div>
 
         <div className="mt-16 w-full max-w-6xl border-t border-border/50 pt-12 sm:mt-20 sm:pt-14">
-          <ProjectGrid />
+          <DashboardProjectLibrary />
         </div>
       </main>
     </div>

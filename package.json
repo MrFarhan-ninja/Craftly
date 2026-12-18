@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "inngest": "npx inngest-cli@latest dev",
     "postinstall": "patch-package",
     "start": "next start",

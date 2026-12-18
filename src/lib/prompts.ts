@@ -176,6 +176,8 @@ Efficiency (IMPORTANT — the number of model calls is limited):
 
 File Safety Rules:
 - ALWAYS add "use client" to the TOP, THE FIRST LINE of app/page.tsx and any other relevant files which use browser APIs or react hooks
+  - Unstable values: Next.js 16 throws errors on these. NEVER call new Date(), Date.now(), Math.random() or crypto.randomUUID() while a component renders (this includes useState initial values and top-level constants used in JSX). Use static sample data with fixed ids, hardcode years such as 2026 in footers, and read time or random values only inside useEffect or event handlers.
+- Generate ids for newly added items inside the click or submit handler, or use a counter kept in useRef.
 
 Runtime Execution (Strict Rules):
 - The development server is already running on port 3000 with hot reload enabled.

@@ -1,5 +1,6 @@
 import { builtinModules } from "node:module";
 import "dotenv/config";
+import { NonRetriableError } from "inngest";
 import { prisma } from "@/lib/db";
 import { analyzeCode } from "@/lib/ast";
 import { inngest } from "./client";
@@ -45,8 +46,9 @@ export const codeAgentFunction = inngest.createFunction(
       await prisma.message.create({
         data: {
           projectId,
+          // Neutral message: yeh sirf key ki problem nahi hoti (400, no file changes, etc.)
           content: usedOwnGeminiKey
-            ? "Gemini could not use your API key. Check the key in AI settings and try again."
+            ? "Code generation failed. If this keeps happening, check your Gemini API key in AI settings and try again."
             : "The shared model is busy or rate-limited. Please try again in a few minutes.",
           role: MessageRole.ASSISTANT,
           type: MessageType.ERROR,
@@ -61,43 +63,41 @@ export const codeAgentFunction = inngest.createFunction(
         timeoutMs: 30 * 60 * 1000,
         // browser previews cannot send E2B's private traffic token.
         network: { allowPublicTraffic: true },
-
       });
 
       return sandbox.sandboxId;
     });
 
-
     const previousFiles = await step.run("load-previous-files", async () => {
-  const last = await prisma.message.findFirst({
-    where: {
-      projectId: event.data.projectId,
-      role: MessageRole.ASSISTANT,
-      type: MessageType.RESULT,
-    },
-    orderBy: { createdAt: "desc" },
-    include: { fragments: true },
-  });
+      const last = await prisma.message.findFirst({
+        where: {
+          projectId: event.data.projectId,
+          role: MessageRole.ASSISTANT,
+          type: MessageType.RESULT,
+        },
+        orderBy: { createdAt: "desc" },
+        include: { fragments: true },
+      });
 
-  const fragment = Array.isArray(last?.fragments)
-    ? last?.fragments[0]
-    : last?.fragments;
+      const fragment = Array.isArray(last?.fragments)
+        ? last?.fragments[0]
+        : last?.fragments;
 
-  const files = fragment?.files;
-  return files && typeof files === "object"
-    ? (files as Record<string, string>)
-    : {};
-});
+      const files = fragment?.files;
+      return files && typeof files === "object"
+        ? (files as Record<string, string>)
+        : {};
+    });
 
-  const previousFilesSnapshot = JSON.stringify(previousFiles);
+    const previousFilesSnapshot = JSON.stringify(previousFiles);
 
-await step.run("restore-previous-files", async () => {
-  if (Object.keys(previousFiles).length === 0) return;
-  const sandbox = await Sandbox.connect(sandboxId);
-  for (const [path, content] of Object.entries(previousFiles)) {
-    await sandbox.files.write(path, content);
-  }
-});
+    await step.run("restore-previous-files", async () => {
+      if (Object.keys(previousFiles).length === 0) return;
+      const sandbox = await Sandbox.connect(sandboxId);
+      for (const [path, content] of Object.entries(previousFiles)) {
+        await sandbox.files.write(path, content);
+      }
+    });
 
     const conversationContext = await step.run(
       "get-conversation-context",
@@ -107,7 +107,7 @@ await step.run("restore-previous-files", async () => {
           select: { conversationSummary: true },
         });
 
-        // FIX 6: ERROR messages ("model is busy...") ko context se bahar rakho.
+        // ERROR messages ("model is busy...") ko context se bahar rakho.
         const messages = await prisma.message.findMany({
           where: {
             projectId: event.data.projectId,
@@ -138,10 +138,13 @@ await step.run("restore-previous-files", async () => {
       },
     );
 
-    const state = createState<CodeAgentState>(
-      { sandboxId, summary: "", files: {...previousFiles} },
-     // { messages: conversationContext.previousMessages },
-    );
+    // History state mein nahi jaati (Gemini ka last turn user ka hona chahiye),
+    // balki neeche userInput ke text mein jaati hai.
+    const state = createState<CodeAgentState>({
+      sandboxId,
+      summary: "",
+      files: { ...previousFiles },
+    });
 
     // update by Alpha: resolve a user's private Gemini key only inside the worker, never from the event payload.
     const geminiApiKey = event.data.useOwnGeminiKey
@@ -151,7 +154,7 @@ await step.run("restore-previous-files", async () => {
       : process.env.GEMINI_API_KEY;
 
     if (!geminiApiKey) {
-      throw new Error(
+      throw new NonRetriableError(
         event.data.useOwnGeminiKey
           ? "No Gemini API key is saved for this account."
           : "GEMINI_API_KEY is not configured for the shared model.",
@@ -182,16 +185,13 @@ await step.run("restore-previous-files", async () => {
       name: "code-agent",
       description: "An expert coding agent",
 
-      system: `${PROMPT}`
-
-
-,
-
+      system: PROMPT,
 
       model: model,
 
       tools: [
         // 1. Terminal
+        // FIX: result kabhi khaali nahi jaana chahiye (Gemini 400 se bachne ke liye)
         createTool({
           name: "terminal",
           description: "Use the terminal to run commands",
@@ -199,7 +199,7 @@ await step.run("restore-previous-files", async () => {
             command: z.string(),
           }),
           handler: async ({ command }, { step }) => {
-            return await step?.run("terminal", async () => {
+            const output = await step?.run("terminal", async () => {
               const buffers = { stdout: "", stderr: "" };
 
               try {
@@ -214,16 +214,25 @@ await step.run("restore-previous-files", async () => {
                   },
                 });
 
-                return result.stdout;
+                const text = `${result.stdout || ""}${
+                  result.stderr ? `\n${result.stderr}` : ""
+                }`.trim();
+
+                // Aakhri 4000 characters hi, taaki install logs tokens na khayein.
+                return (
+                  text.slice(-4000) ||
+                  "Command completed successfully with no output."
+                );
               } catch (error) {
-                return `Command failed: ${error} \n stdout: ${buffers.stdout}\n stderr: ${buffers.stderr}`;
+                return `Command failed: ${error} \n stdout: ${buffers.stdout.slice(-2000)}\n stderr: ${buffers.stderr.slice(-2000)}`;
               }
             });
+
+            return output ?? "Terminal step was not available.";
           },
         }),
 
         // 2. createOrUpdateFiles
-        // FIX 3: ab model ko success/error ka feedback milta hai.
         createTool({
           name: "createOrUpdateFiles",
           description: "Create or update files in the sandbox",
@@ -277,7 +286,7 @@ await step.run("restore-previous-files", async () => {
           }),
 
           handler: async ({ files, functionNames }, { step }) => {
-            return await step?.run("readFiles", async () => {
+            const output = await step?.run("readFiles", async () => {
               try {
                 const sandbox = await Sandbox.connect(sandboxId);
 
@@ -312,29 +321,39 @@ await step.run("restore-previous-files", async () => {
                 return `Error reading files: ${error}`;
               }
             });
+
+            return output ?? "readFiles step was not available.";
           },
         }),
       ],
 
       lifecycle: {
         onResponse: async ({ result, network }) => {
-          // FIX 9: debug log. Problem solve hone ke baad hata dena.
+          const lastAssistantMessageText =
+            lastAssistantTextMessageContent(result);
+          const hasToolCall = result.output.some(
+            (m) => m.type === "tool_call",
+          );
+
+          // Debug log. Problem solve hone ke baad hata dena.
           try {
             console.log("[code-agent] iteration", {
               outputMessages: result.output.length,
-              toolCalls: result.toolCalls.length,
-              raw: JSON.stringify(result.raw)?.slice(0, 600),
+              hasToolCall,
+              textPreview: lastAssistantMessageText?.slice(0, 120),
+              raw: JSON.stringify(result.raw)?.slice(0, 300),
             });
           } catch {
             // logging kabhi function ko fail na kare
           }
 
-          const lastAssistantMessageText =
-            lastAssistantTextMessageContent(result);
-
           if (lastAssistantMessageText && network) {
             if (lastAssistantMessageText.includes("<task_summary>")) {
               network.state.data.summary = lastAssistantMessageText;
+            } else if (!hasToolCall) {
+              // Text-only reply: yahin ruk jao. Agar router aur ek call karega
+              // toh history model ke turn pe khatam hogi aur Gemini 400 dega.
+              network.state.data.summary = `<task_summary>${lastAssistantMessageText}</task_summary>`;
             }
           }
 
@@ -379,185 +398,179 @@ Rules:
 `,
     });
 
+    const network = createNetwork({
+      name: "code-agent-network",
+      agents: [codeAgent],
+      maxIter: 15,
+      router: async ({ network }) => {
+        const summary = network.state.data.summary;
 
+        if (summary) {
+          return;
+        }
 
+        return codeAgent;
+      },
+    });
 
+    const memoryText = conversationContext.conversationSummary
+      ? `<project_memory>\n${conversationContext.conversationSummary}\n</project_memory>\n\n`
+      : "";
 
+    const historyText = conversationContext.previousMessages
+      .map((m) => `${m.role}: ${m.content}`)
+      .join("\n");
+    const fileList = Object.keys(previousFiles).join("\n");
 
+    const userInput = `${memoryText}${
+      historyText
+        ? `<recent_conversation>\n${historyText}\n</recent_conversation>\n\n`
+        : ""
+    }${
+      fileList
+        ? `<existing_project_files>\n${fileList}\n</existing_project_files>\nThese files already exist in the sandbox. Read a file with readFiles before editing it. Packages installed in earlier sessions may be missing, so install any extra packages the code imports.\n\n`
+        : ""
+    }Current request: ${event.data.value}`;
 
+    const result = await network.run(userInput, { state });
 
+    const files = result.state.data.files;
+    let summary = result.state.data.summary;
 
-
-const network = createNetwork({
-  name: "code-agent-network",
-  agents: [codeAgent],
-  maxIter: 15,
-  router: async ({ network }) => {
-    const summary = network.state.data.summary;
-
-    if (summary) {
-      return;
+    // Deterministic failures: retry karne se sirf quota jalta hai.
+    if (!files || Object.keys(files).length === 0) {
+      throw new NonRetriableError("Agent finished without creating any files");
     }
 
-    return codeAgent;
-  },
-});
-
-// ---- (c) ----
-const historyText = conversationContext.previousMessages
-  .map((m) => `${m.role}: ${m.content}`)
-  .join("\n");
-const fileList = Object.keys(previousFiles).join("\n");
-
-const userInput = `${
-  historyText
-    ? `<recent_conversation>\n${historyText}\n</recent_conversation>\n\n`
-    : ""
-}${
-  fileList
-    ? `<existing_project_files>\n${fileList}\n</existing_project_files>\nThese files already exist in the sandbox. Read a file with readFiles before editing it. Packages installed in earlier sessions may be missing, so install any extra packages the code imports.\n\n`
-    : ""
-}Current request: ${event.data.value}`;
-
-const result = await network.run(userInput, { state });
-
-const files = result.state.data.files;
-let summary = result.state.data.summary;
-
-if (!files || Object.keys(files).length === 0) {
-  throw new Error("Agent finished without creating any files");
+    if (JSON.stringify(files) === previousFilesSnapshot) {
+  console.log(
+    "[code-agent] no file changes (terminal-only fix). Continuing so the new sandbox is saved.",
+  );
 }
 
-// ---- (d) ----
-if (JSON.stringify(files) === previousFilesSnapshot) {
-  throw new Error("Agent made no file changes");
-}
-
-if (!summary) {
-  summary = `<task_summary>Generated ${Object.keys(files).length} files: ${Object.keys(files).join(", ")}</task_summary>`;
-}
-
-
-
-
-await step.run("ensure-dependencies", async () => {
-  const sandbox = await Sandbox.connect(sandboxId);
-  const root = "/home/user";
-
-  // Generated files se saare imported packages nikalo
-  const wanted = new Set<string>();
-  const importRe = /(?:from|import)\s*["']([^"']+)["']/g;
-
-  for (const [path, content] of Object.entries(files as Record<string, string> )) {
-    if (!/\.(tsx?|jsx?|mjs)$/.test(path)) continue;
-    for (const match of content.matchAll(importRe)) {
-      const spec = match[1];
-      if (/^(\.|\/|@\/|~|node:)/.test(spec)) continue;
-      const parts = spec.split("/");
-      const name = spec.startsWith("@")
-        ? parts.slice(0, 2).join("/")
-        : parts[0];
-      if (!builtinModules.includes(name)) wanted.add(name);
+    if (!summary) {
+      summary = `<task_summary>Generated ${Object.keys(files).length} files: ${Object.keys(files).join(", ")}</task_summary>`;
     }
-  }
 
-  // Jo node_modules mein nahi hain, unko dhundo
-  const missing: string[] = [];
-  for (const name of wanted) {
-    try {
-      await sandbox.commands.run(`test -d ${root}/node_modules/${name}`);
-    } catch {
-      missing.push(name);
-    }
-  }
+    await step.run("ensure-dependencies", async () => {
+      const sandbox = await Sandbox.connect(sandboxId);
+      const root = "/home/user";
 
-  if (missing.length === 0) return "all dependencies present";
+      // clsx + tailwind-merge: lib/utils.ts (shadcn cn helper) inhe chahiye.
+      const wanted = new Set<string>(["clsx", "tailwind-merge"]);
+      const importRe = /(?:from|import)\s*["']([^"']+)["']/g;
 
-  try {
-    await sandbox.commands.run(
-      `bun add ${missing.join(" ")}`,
-      { cwd: root, timeoutMs: 180_000 },
-    );
-    return `installed: ${missing.join(", ")}`;
-  } catch (error) {
-    // Non-critical: result phir bhi save hona chahiye
-    return `install failed for ${missing.join(", ")}: ${error}`;
-  }
-});
+      for (const [path, content] of Object.entries(
+        files as Record<string, string>,
+      )) {
+        if (!/\.(tsx?|jsx?|mjs)$/.test(path)) continue;
+        for (const match of content.matchAll(importRe)) {
+          const spec = match[1];
+          if (/^(\.|\/|@\/|~|node:)/.test(spec)) continue;
+          const parts = spec.split("/");
+          const name = spec.startsWith("@")
+            ? parts.slice(0, 2).join("/")
+            : parts[0];
+          if (!builtinModules.includes(name)) wanted.add(name);
+        }
+      }
 
-// update by Alpha: allow only this sandbox's own E2B hostname to load Next dev assets and HMR.
-await step.run("allow-preview-origin", async () => {
-  const sandbox = await Sandbox.connect(sandboxId);
-  const previewHost = sandbox
-    .getHost(3000)
-    .replace(/^https?:\/\//, "")
-    .replace(/\/.*$/, "");
-  const candidates = ["next.config.ts", "next.config.mts", "next.config.js", "next.config.mjs"];
-  let configPath = candidates[0];
-  let config = "";
+      // Jo node_modules mein nahi hain, unko dhundo
+      const missing: string[] = [];
+      for (const name of wanted) {
+        try {
+          await sandbox.commands.run(`test -d ${root}/node_modules/${name}`);
+        } catch {
+          missing.push(name);
+        }
+      }
 
-  for (const candidate of candidates) {
-    try {
-      config = await sandbox.files.read(`/home/user/${candidate}`);
-      configPath = candidate;
-      break;
-    } catch {
-      // Try the next supported Next.js config extension.
-    }
-  }
+      if (missing.length === 0) return "all dependencies present";
 
-  if (!config) {
-    config = `import type { NextConfig } from "next";\n\nconst nextConfig: NextConfig = {};\n\nexport default nextConfig;\n`;
-  }
+      try {
+        await sandbox.commands.run(`bun add ${missing.join(" ")}`, {
+          cwd: root,
+          timeoutMs: 180_000,
+        });
+        return `installed: ${missing.join(", ")}`;
+      } catch (error) {
+        // Non-critical: result phir bhi save hona chahiye
+        return `install failed for ${missing.join(", ")}: ${error}`;
+      }
+    });
 
-  const allowedOrigins = config.match(/allowedDevOrigins\s*:\s*\[([\s\S]*?)\]/);
-  if (allowedOrigins) {
-    const values = allowedOrigins[1];
-    if (!values.includes(JSON.stringify(previewHost))) {
-      const closingBracket = allowedOrigins.index! + allowedOrigins[0].lastIndexOf("]");
-      config = `${config.slice(0, closingBracket)}, ${JSON.stringify(previewHost)}${config.slice(closingBracket)}`;
-    }
-    if (!config.includes("update by Alpha: allow only this sandbox's own E2B hostname")) {
-      const propertyStart = config.lastIndexOf("\n", allowedOrigins.index!) + 1;
-      config = `${config.slice(0, propertyStart)}  // update by Alpha: allow only this sandbox's own E2B hostname.\n${config.slice(propertyStart)}`;
-    }
-  } else if (/allowedDevOrigins\s*:/.test(config)) {
-    throw new Error("Next config has an unsupported allowedDevOrigins value");
-  } else {
-    const configObject = /(\b(?:const|let)\s+nextConfig\s*(?::[^=]+)?=\s*\{)/i;
-    if (!configObject.test(config)) {
-      throw new Error("Could not find the Next config object to allow the preview host");
-    }
-    config = config.replace(configObject, `$1\n  // update by Alpha: allow only this sandbox's own E2B hostname.\n  allowedDevOrigins: [${JSON.stringify(previewHost)}],`);
-  }
+    // update by Alpha: allow only this sandbox's own E2B hostname to load Next dev assets and HMR.
+    await step.run("allow-preview-origin", async () => {
+      const sandbox = await Sandbox.connect(sandboxId);
+      const previewHost = sandbox
+        .getHost(3000)
+        .replace(/^https?:\/\//, "")
+        .replace(/\/.*$/, "");
+      const candidates = [
+        "next.config.ts",
+        "next.config.mts",
+        "next.config.js",
+        "next.config.mjs",
+      ];
+      let configPath = candidates[0];
+      let config = "";
 
-  await sandbox.files.write(`/home/user/${configPath}`, config);
-  return `Allowed Next.js dev assets from ${previewHost}`;
-});
+      for (const candidate of candidates) {
+        try {
+          config = await sandbox.files.read(`/home/user/${candidate}`);
+          configPath = candidate;
+          break;
+        } catch {
+          // Try the next supported Next.js config extension.
+        }
+      }
 
+      if (!config) {
+        config = `import type { NextConfig } from "next";\n\nconst nextConfig: NextConfig = {};\n\nexport default nextConfig;\n`;
+      }
 
+      const allowedOrigins = config.match(
+        /allowedDevOrigins\s*:\s*\[([\s\S]*?)\]/,
+      );
+      if (allowedOrigins) {
+        const values = allowedOrigins[1];
+        if (!values.includes(JSON.stringify(previewHost))) {
+          const closingBracket =
+            allowedOrigins.index! + allowedOrigins[0].lastIndexOf("]");
+          config = `${config.slice(0, closingBracket)}, ${JSON.stringify(previewHost)}${config.slice(closingBracket)}`;
+        }
+        if (
+          !config.includes(
+            "update by Alpha: allow only this sandbox's own E2B hostname",
+          )
+        ) {
+          const propertyStart =
+            config.lastIndexOf("\n", allowedOrigins.index!) + 1;
+          config = `${config.slice(0, propertyStart)}  // update by Alpha: allow only this sandbox's own E2B hostname.\n${config.slice(propertyStart)}`;
+        }
+      } else if (/allowedDevOrigins\s*:/.test(config)) {
+        throw new NonRetriableError(
+          "Next config has an unsupported allowedDevOrigins value",
+        );
+      } else {
+        const configObject =
+          /(\b(?:const|let)\s+nextConfig\s*(?::[^=]+)?=\s*\{)/i;
+        if (!configObject.test(config)) {
+          throw new NonRetriableError(
+            "Could not find the Next config object to allow the preview host",
+          );
+        }
+        config = config.replace(
+          configObject,
+          `$1\n  // update by Alpha: allow only this sandbox's own E2B hostname.\n  allowedDevOrigins: [${JSON.stringify(previewHost)}],`,
+        );
+      }
 
+      await sandbox.files.write(`/home/user/${configPath}`, config);
+      return `Allowed Next.js dev assets from ${previewHost}`;
+    });
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    // FIX 7: title/response ke liye chhote prompts hain, Groq kaafi hai.
+    // title/response ke liye chhote prompts hain, Groq kaafi hai.
     const makeTextAgent = (name: string, system: string) =>
       createAgent({ name, system, model: summarizerModel });
 
@@ -602,7 +615,7 @@ await step.run("allow-preview-origin", async () => {
       });
     });
 
-    // FIX 5: summarizer ab step.run ke BAHAR chalta hai (nested step nahi),
+    // Summarizer step.run ke BAHAR chalta hai (nested step nahi),
     // aur fail ho toh user ko ERROR message nahi jaata.
     const summaryInput = await step.run(
       "prepare-conversation-summary",
