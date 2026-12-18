@@ -4,7 +4,7 @@ import { clerkClient } from "@clerk/nextjs/server";
 import { getCurrentUser } from "@/features/auth/actions";
 import { getModelAccessInfo, SHARED_MODEL_REQUEST_LIMIT } from "../model-access";
 
-// update by Alpha: expose quota status and Gemini key management without returning the key to clients.
+//expose quota status and Gemini key management without returning the key to clients.
 export async function getModelAccess() {
   const user = await getCurrentUser();
   if (!user) {
@@ -19,7 +19,7 @@ export async function getModelAccess() {
   return { signedIn: true, ...(await getModelAccessInfo(user.clerkId)) };
 }
 
-// update by Alpha: store the user's Gemini key in Clerk private metadata, never in a browser-readable field.
+//store the user's Gemini key in Clerk private metadata, never in a browser-readable field.
 export async function saveGeminiApiKey(value: string) {
   const user = await getCurrentUser();
   if (!user) return { error: "Sign in before adding a Gemini API key." };
@@ -37,7 +37,7 @@ export async function saveGeminiApiKey(value: string) {
   return { success: true as const };
 }
 
-// update by Alpha: remove the saved Gemini key while preserving the account's shared-request usage.
+
 export async function removeGeminiApiKey() {
   const user = await getCurrentUser();
   if (!user) return { error: "Sign in before changing API key settings." };

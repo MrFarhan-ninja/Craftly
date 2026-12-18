@@ -1,6 +1,6 @@
 "use client";
 
-// update by Alpha: give the homepage an animated, outcome-focused hero.
+
 
 import { useEffect, useState } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";

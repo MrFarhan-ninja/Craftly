@@ -1,5 +1,5 @@
 "use client";
-// update by Alpha: use the existing brand mark and Base UI compatible links.
+
 
 import Link from "next/link";
 import { ChevronDownIcon, ChevronLeftIcon, SunMoonIcon } from "lucide-react";

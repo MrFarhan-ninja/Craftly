@@ -1,5 +1,5 @@
 "use client";
-// update by Alpha: point chat data imports at their actual module locations.
+
 
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -56,7 +56,7 @@ export default function MessageContainer({
     !isPending && !isError && lastMessage?.role === MessageRole.USER,
   );
 
-  // update by Alpha: let the preview pane react to the active assistant turn.
+  
   useEffect(() => {
     onGenerationChange(isGenerating);
   }, [isGenerating, onGenerationChange]);

@@ -1,7 +1,5 @@
 "use client";
-// update by Alpha: use the existing message mutation hook module.
 
-// update by Alpha: give the project chat a compact ChatGPT-style composer.
 
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -17,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { useModelAccess } from "@/features/messages/hooks/model-access";
 import { GeminiApiKeyDialog } from "@/components/settings/gemini-api-key-dialog";
 
-/** Maximum allowed length for a single message. */
+
 const MAX_LENGTH = 1000;
 
 /**
@@ -116,7 +114,7 @@ export default function MessageForm({ projectId }: { projectId: string }) {
         }}
       />
 
-      {/* update by Alpha: let the composer footer wrap cleanly in narrow workspace panes. */}
+      
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
           <span className="hidden xl:inline">Enter to send · Shift+Enter for a new line</span>

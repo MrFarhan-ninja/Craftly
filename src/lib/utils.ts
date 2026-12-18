@@ -1,4 +1,4 @@
-// update by Alpha: provide the nested tree structure used by the code explorer.
+//provide the nested tree structure used by the code explorer.
 export { cn } from "cn"
 
 export type TreeItem = string | [string, ...TreeItem[]];

@@ -36,7 +36,7 @@ export const createMessage = async (value: string, projectId: string) => {
     throw new Error("Project not found");
   }
 
-  // update by Alpha: reserve a signed-in user's shared-model request before enqueueing generation.
+  
   const reservation = await reserveModelRequest(user);
   if (!reservation.allowed) throw new Error(reservation.error);
 
@@ -113,7 +113,7 @@ export const getMessages = async (projectId: string) => {
   });
 };
 
-// update by Alpha: persist Code-tab edits to the owned E2B sandbox and fragment.
+
 export const saveFragmentFile = async (
   fragmentId: string,
   filePath: string,

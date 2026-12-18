@@ -4,7 +4,7 @@ import { GlassNavbar } from "@/components/home/glass-navbar";
 import { HomeBackground } from "@/components/home/home-background";
 import { ClientShowcase } from "@/components/home/client-showcase";
 
-// update by Alpha: make the root route a public landing page before sign-in.
+
 const steps = [
   {
     icon: WandSparkles,

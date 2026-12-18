@@ -1,5 +1,5 @@
 "use client";
-// update by Alpha: await project creation before navigating to its workspace.
+
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
@@ -53,7 +53,7 @@ export function PromptInput() {
   const { data: modelAccess, isPending: isCheckingAccess } = useModelAccess(
     Boolean(isLoaded && isSignedIn),
   );
-  // update by Alpha: prevent unsigned users and exhausted accounts from dispatching model jobs.
+  
   const canUseModel = Boolean(
     isLoaded &&
       isSignedIn &&
@@ -63,7 +63,7 @@ export function PromptInput() {
   const activeTemplates = visibleTemplates;
   const animatedPlaceholder = placeholderExamples[placeholderIndex] ?? placeholderExamples[0];
 
-  // update by Alpha: cycle through typed prompt ideas while the composer is empty.
+  
   useEffect(() => {
     if (prompt || isPending) return;
 
@@ -108,7 +108,7 @@ export function PromptInput() {
 
     try {
       const project = await createProject(value);
-      // update by Alpha: force the newly created workspace route after the action resolves.
+      
       router.push(`/project/${project.id}`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to create project");
@@ -170,7 +170,7 @@ export function PromptInput() {
           align="block-end"
           className="w-full justify-between border-t border-border/50 px-3 py-2"
         >
-          {/* update by Alpha: replace the old model selector with Craftly's own AI identity. */}
+          
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <div className="flex h-8 items-center gap-2 rounded-full border border-primary/15 bg-primary/5 px-3 text-xs font-medium text-foreground">
               <Sparkles className="size-3.5 text-primary" />
@@ -227,7 +227,7 @@ export function PromptInput() {
           </Button>
         </div>
 
-        {/* update by Alpha: make starter ideas switch by category instead of listing every preset together. */}
+        
         <div className="mb-4 flex flex-wrap gap-2 pb-1">
           {promptTemplateCategories.map((category, index) => (
             <Button

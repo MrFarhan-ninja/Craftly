@@ -1,7 +1,7 @@
 // src/inngest/client.ts
 import { Inngest } from "inngest";
 
-// update by Alpha: pin local event delivery to the visible Inngest Dev Server.
+
 export const inngest = new Inngest({
   id: "craft-0",
   isDev: process.env.NODE_ENV !== "production",

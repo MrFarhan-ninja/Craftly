@@ -15,7 +15,7 @@ export function GlassNavbar() {
           <span className="text-lg font-semibold tracking-tight">Craftly</span>
         </Link>
         <div className="flex items-center gap-2">
-          {/* update by Alpha: make light, dark, and system appearance available on public and app pages. */}
+          
           <ModeToggle />
           {isLoaded &&
             (isSignedIn ? (

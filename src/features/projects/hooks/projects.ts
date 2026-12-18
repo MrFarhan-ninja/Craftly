@@ -41,7 +41,7 @@ export const useCreateProject = () => {
     })
 }
 
-// update by Alpha: don't call the projects action before Clerk has a signed-in session.
+//don't call the projects action before Clerk has a signed-in session.
 export const useGetProjects = (enabled = true) => {
     return useQuery({
         queryKey: ["projects"],
@@ -57,7 +57,7 @@ export const useGetProjectById = (id: string) => {
     })
 }
 
-// update by Alpha: refresh the user's project list after rename or delete.
+//refresh the user's project list after rename or delete.
 export const useRenameProject = () => {
     const queryClient = useQueryClient();
 

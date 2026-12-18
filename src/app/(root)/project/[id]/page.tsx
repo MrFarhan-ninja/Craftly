@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { onBoardUser } from '@/features/auth/actions';
 import React from 'react'
 
-// update by Alpha: require sign-in before loading a project workspace.
+
 export const instant = false;
 
 export default async function ProjectPage({

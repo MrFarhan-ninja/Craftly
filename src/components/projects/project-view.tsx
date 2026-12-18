@@ -1,5 +1,5 @@
 "use client";
-// update by Alpha: use a standard Next link styled as the action button.
+
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
@@ -45,7 +45,7 @@ export function ProjectView({ projectId }: { projectId: string }) {
   const [isWorkspaceMinimized, setIsWorkspaceMinimized] = useState(false);
   const workspacePanelRef = usePanelRef();
 
-  // update by Alpha: selecting a generated app always opens its Demo and restores the workspace pane.
+  
   const handleSelectFragment = useCallback((fragment: ProjectFragment | null) => {
     if (!fragment) {
       setActiveFragment(null);
@@ -68,7 +68,7 @@ export function ProjectView({ projectId }: { projectId: string }) {
     setIsWorkspaceMinimized(false);
   };
 
-  // update by Alpha: refresh the visible app immediately after saving an edited source file.
+  
   const handleFileSaved = (filePath: string, content: string) => {
     setActiveFragment((current) =>
       current
@@ -112,7 +112,7 @@ export function ProjectView({ projectId }: { projectId: string }) {
           minSize={40}
           className="min-h-0 min-w-0"
         >
-          {/* update by Alpha: reveal the Demo and Code workspace after a generated fragment is available. */}
+          
           {activeFragment ? (
             <Tabs
               className="flex h-full flex-col"

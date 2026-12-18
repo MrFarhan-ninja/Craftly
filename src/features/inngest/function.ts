@@ -46,7 +46,7 @@ export const codeAgentFunction = inngest.createFunction(
       await prisma.message.create({
         data: {
           projectId,
-          // Neutral message: yeh sirf key ki problem nahi hoti (400, no file changes, etc.)
+        
           content: usedOwnGeminiKey
             ? "Code generation failed. If this keeps happening, check your Gemini API key in AI settings and try again."
             : "The shared model is busy or rate-limited. Please try again in a few minutes.",
@@ -107,7 +107,7 @@ export const codeAgentFunction = inngest.createFunction(
           select: { conversationSummary: true },
         });
 
-        // ERROR messages ("model is busy...") ko context se bahar rakho.
+        
         const messages = await prisma.message.findMany({
           where: {
             projectId: event.data.projectId,
@@ -138,15 +138,14 @@ export const codeAgentFunction = inngest.createFunction(
       },
     );
 
-    // History state mein nahi jaati (Gemini ka last turn user ka hona chahiye),
-    // balki neeche userInput ke text mein jaati hai.
+    
     const state = createState<CodeAgentState>({
       sandboxId,
       summary: "",
       files: { ...previousFiles },
     });
 
-    // update by Alpha: resolve a user's private Gemini key only inside the worker, never from the event payload.
+    
     const geminiApiKey = event.data.useOwnGeminiKey
       ? event.data.clerkId
         ? await getGeminiApiKeyForUser(event.data.clerkId)
@@ -190,8 +189,7 @@ export const codeAgentFunction = inngest.createFunction(
       model: model,
 
       tools: [
-        // 1. Terminal
-        // FIX: result kabhi khaali nahi jaana chahiye (Gemini 400 se bachne ke liye)
+        
         createTool({
           name: "terminal",
           description: "Use the terminal to run commands",
@@ -218,7 +216,7 @@ export const codeAgentFunction = inngest.createFunction(
                   result.stderr ? `\n${result.stderr}` : ""
                 }`.trim();
 
-                // Aakhri 4000 characters hi, taaki install logs tokens na khayein.
+                
                 return (
                   text.slice(-4000) ||
                   "Command completed successfully with no output."
@@ -273,7 +271,7 @@ export const codeAgentFunction = inngest.createFunction(
           },
         }),
 
-        // 3. readFiles (full file ya AST se selective functions)
+        // 3. readFiles (full file or AST from selective functions)
         createTool({
           name: "readFiles",
           description:
@@ -335,7 +333,7 @@ export const codeAgentFunction = inngest.createFunction(
             (m) => m.type === "tool_call",
           );
 
-          // Debug log. Problem solve hone ke baad hata dena.
+          
           try {
             console.log("[code-agent] iteration", {
               outputMessages: result.output.length,
@@ -344,15 +342,14 @@ export const codeAgentFunction = inngest.createFunction(
               raw: JSON.stringify(result.raw)?.slice(0, 300),
             });
           } catch {
-            // logging kabhi function ko fail na kare
+            
           }
 
           if (lastAssistantMessageText && network) {
             if (lastAssistantMessageText.includes("<task_summary>")) {
               network.state.data.summary = lastAssistantMessageText;
             } else if (!hasToolCall) {
-              // Text-only reply: yahin ruk jao. Agar router aur ek call karega
-              // toh history model ke turn pe khatam hogi aur Gemini 400 dega.
+      
               network.state.data.summary = `<task_summary>${lastAssistantMessageText}</task_summary>`;
             }
           }
@@ -437,7 +434,7 @@ Rules:
     const files = result.state.data.files;
     let summary = result.state.data.summary;
 
-    // Deterministic failures: retry karne se sirf quota jalta hai.
+    
     if (!files || Object.keys(files).length === 0) {
       throw new NonRetriableError("Agent finished without creating any files");
     }
@@ -456,7 +453,7 @@ Rules:
       const sandbox = await Sandbox.connect(sandboxId);
       const root = "/home/user";
 
-      // clsx + tailwind-merge: lib/utils.ts (shadcn cn helper) inhe chahiye.
+      
       const wanted = new Set<string>(["clsx", "tailwind-merge"]);
       const importRe = /(?:from|import)\s*["']([^"']+)["']/g;
 
@@ -475,7 +472,7 @@ Rules:
         }
       }
 
-      // Jo node_modules mein nahi hain, unko dhundo
+      
       const missing: string[] = [];
       for (const name of wanted) {
         try {
@@ -494,12 +491,12 @@ Rules:
         });
         return `installed: ${missing.join(", ")}`;
       } catch (error) {
-        // Non-critical: result phir bhi save hona chahiye
+        
         return `install failed for ${missing.join(", ")}: ${error}`;
       }
     });
 
-    // update by Alpha: allow only this sandbox's own E2B hostname to load Next dev assets and HMR.
+    
     await step.run("allow-preview-origin", async () => {
       const sandbox = await Sandbox.connect(sandboxId);
       const previewHost = sandbox
@@ -615,8 +612,7 @@ Rules:
       });
     });
 
-    // Summarizer step.run ke BAHAR chalta hai (nested step nahi),
-    // aur fail ho toh user ko ERROR message nahi jaata.
+   
     const summaryInput = await step.run(
       "prepare-conversation-summary",
       async () => {
@@ -651,7 +647,7 @@ Rules:
           conversationText: toSummarize
             .map((m) => `${m.role}: ${m.content}`)
             .join("\n\n"),
-          // Date step se string ban ke aati hai, isliye ISO string rakhi hai.
+          
           throughIso: toSummarize[toSummarize.length - 1].createdAt.toISOString(),
         };
       },
@@ -687,7 +683,7 @@ Create the updated conversation summary.
           });
         });
       } catch (error) {
-        // Non-critical: result already saved.
+    
         console.error("Conversation summary failed:", error);
       }
     }

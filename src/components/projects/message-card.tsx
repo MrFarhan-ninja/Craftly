@@ -1,6 +1,5 @@
 "use client";
-// update by Alpha: align generated Prisma and brand imports with existing files.
-// update by Alpha: present user and assistant turns in a focused chat layout.
+
 
 import { Response } from "@/components/ai-elements/response";
 import {

@@ -12,7 +12,7 @@ function createPrismaClient() {
     throw new Error("DATABASE_URL is not set");
   }
 
-  // update by Alpha: preserve Neon TLS verification while avoiding pg's deprecated sslmode alias warning.
+  // preserve Neon TLS verification while avoiding pg's deprecated sslmode alias warning.
   const connectionUrl = new URL(url);
   const sslMode = connectionUrl.searchParams.get("sslmode");
   if (

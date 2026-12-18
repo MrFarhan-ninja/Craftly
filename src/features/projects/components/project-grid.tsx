@@ -1,5 +1,5 @@
 "use client";
-// update by Alpha: give project cards a polished layout with owner-scoped actions.
+//give project cards a polished layout with owner-scoped actions.
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useAuth } from "@clerk/nextjs";
@@ -290,7 +290,7 @@ export function ProjectGrid() {
 
   return (
     <section className="w-full" aria-labelledby="your-projects-heading">
-      {/* update by Alpha: add practical project discovery controls and clarify the workspace section. */}
+      
       <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="mb-1 flex items-center gap-2">

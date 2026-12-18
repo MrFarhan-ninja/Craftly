@@ -1,6 +1,6 @@
 import type { AgentResult } from "@inngest/agent-kit";
 import { Sandbox } from "@e2b/code-interpreter";
-// update by Alpha: type agent output traversal and safely handle missing replies.
+
 
 export interface CodeAgentState {
   sandboxId: string;
@@ -24,26 +24,7 @@ function textFromMessage(
   return message.content;
 }
 
-/**
- * Extract the text of the most recent assistant message from an agent result.
- */
-// export function lastAssistantTextMessageContent(
-//   result: AgentResult
-// ): string | undefined {
-//   for (let i = result.output.length - 1; i >= 0; i--) {
-//     const message = result.output[i];
-//     if (message.role !== "assistant") {
-//       continue;
-//     }
 
-//     const text = textFromMessage(message);
-//     if (text !== undefined) {
-//       return text;
-//     }
-//   }
-
-//   return undefined;
-// }
 
 /** Plain text from agent output, with a fallback when nothing is found. */
 export function agentOutputText(

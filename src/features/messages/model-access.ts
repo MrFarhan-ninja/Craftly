@@ -3,7 +3,7 @@ import "server-only";
 import { clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/db";
 
-// update by Alpha: keep the shared-model quota and Gemini key in backend-only Clerk metadata.
+// keep the shared-model quota and Gemini key in backend-only Clerk metadata.
 export const SHARED_MODEL_REQUEST_LIMIT = 2;
 
 const SHARED_REQUESTS_FIELD = "craftlySharedModelRequests";
@@ -55,7 +55,7 @@ export async function getModelAccessInfo(clerkId: string): Promise<ModelAccessIn
   };
 }
 
-// update by Alpha: serialize per-account reservations so parallel requests cannot exceed the two-call allowance.
+// serialize per-account reservations so parallel requests cannot exceed the two-call allowance.
 export async function reserveModelRequest(
   user: AccountUser,
 ): Promise<ModelRequestReservation> {
@@ -106,7 +106,7 @@ export async function reserveModelRequest(
   );
 }
 
-// update by Alpha: return a shared request reservation when event publishing fails.
+// return a shared request reservation when event publishing fails.
 export async function releaseSharedModelRequest(user: AccountUser) {
   const client = await clerkClient();
 
@@ -133,7 +133,7 @@ export async function releaseSharedModelRequest(user: AccountUser) {
   );
 }
 
-// update by Alpha: resolve a saved key inside the worker without putting it in Inngest event data.
+// resolve a saved key inside the worker without putting it in Inngest event data.
 export async function getGeminiApiKeyForUser(clerkId: string) {
   const client = await clerkClient();
   const clerkUser = await client.users.getUser(clerkId);

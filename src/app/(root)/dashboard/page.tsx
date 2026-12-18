@@ -8,7 +8,7 @@ import { ClientShowcase } from "@/components/home/client-showcase";
 import { DashboardProjectLibrary } from "@/components/home/dashboard-project-library";
 import { onBoardUser } from "@/features/auth/actions";
 
-// update by Alpha: move the authenticated app builder from `/` to `/dashboard`.
+
 export const instant = false;
 
 export default async function DashboardPage() {

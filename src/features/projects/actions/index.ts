@@ -6,7 +6,7 @@ import { generateSlug } from "random-word-slugs";
 import { prisma } from "@/lib/db";
 import { releaseSharedModelRequest, reserveModelRequest } from "@/features/messages/model-access";
 
-// update by Alpha: derive a readable project title from the user's initial build request.
+// derive a readable project title from the user's initial build request.
 function projectNameFromPrompt(prompt: string) {
     const subject = prompt
         .trim()
@@ -37,7 +37,7 @@ export const createProject = async (value: string) => {
         }
     }
 
-    // update by Alpha: reserve the shared-model allowance before creating a project or dispatching a job.
+    // reserve the shared-model allowance before creating a project or dispatching a job.
     const reservation = await reserveModelRequest(user);
     if (!reservation.allowed) return { error: reservation.error };
 
@@ -137,7 +137,7 @@ export const getProjectById = async (id: string) => {
             }
         }
 
-        // update by Alpha: display the original idea as the title for older randomly named projects.
+        //display the original idea as the title for older randomly named projects.
         const firstUserPrompt = project.messages.find(
             (message) => message.role === MessageRole.USER,
         )?.content;
@@ -157,7 +157,7 @@ export const getProjectById = async (id: string) => {
     }
 }
 
-// update by Alpha: project mutations are scoped to the authenticated owner.
+//project mutations are scoped to the authenticated owner.
 export const renameProject = async (projectId: string, name: string) => {
     const user = await getCurrentUser();
 
@@ -183,7 +183,7 @@ export const renameProject = async (projectId: string, name: string) => {
     }
 };
 
-// update by Alpha: remove a project and its messages only after confirming ownership.
+//remove a project and its messages only after confirming ownership.
 export const deleteProject = async (projectId: string) => {
     const user = await getCurrentUser();
 

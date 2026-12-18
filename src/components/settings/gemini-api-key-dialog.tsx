@@ -20,7 +20,7 @@ import {
   saveGeminiApiKey,
 } from "@/features/messages/actions/model-access";
 
-// update by Alpha: animate the Gemini key prompt briefly and let signed-in users manage their own key.
+
 export function GeminiApiKeyDialog({
   hasApiKey,
   compact = false,

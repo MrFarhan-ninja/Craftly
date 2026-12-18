@@ -1,10 +1,10 @@
 "use client";
-// update by Alpha: use the brand mark that exists in this project.
+
 
 import { CraftlyMark } from "@/components/brand/craftly-logo";
 import { useEffect, useState } from "react";
 
-// update by Alpha: align the pending response with the new assistant message layout.
+
 
 const loadingMessages = [
   "Thinking...",
